@@ -4,6 +4,7 @@ import { sourcesOf } from './discover'
 import { once } from './memo'
 import { accessArgs } from './versions'
 import type { Dictionary, Plurals } from './strings'
+import { CALCS, labelled, worded } from './types'
 import type { AnySource, Compare, Doc, Every, Fields, Format, Label, Narrowing, Numbers, Paths, Period, Reckoned, Source, Vars, View, VIEWS } from './types'
 
 // What the plugin is given by the project that uses it: the sources, the widgets made of them, and how things are
@@ -14,8 +15,12 @@ import type { AnySource, Compare, Doc, Every, Fields, Format, Label, Narrowing, 
 type Loose = any
 
 interface Common {
-  /** In English, for `translate` in the options to say in the other languages; or in several, by their codes: `{ en: 'Sales', hr: 'Prodaja' }`. */
-  label: Label
+  /**
+   * In English, for `translate` in the options to say in the other languages; or in several, by their codes:
+   * `{ en: 'Sales', hr: 'Prodaja' }`. Where a figure, a list or a chart has none it is called after what it shows:
+   * its source, its filter and its measure.
+   */
+  label?: Label
   /**
    * Who it is for, asked as Payload asks it of a collection: `({ req }) => req.user?.role === 'admin'`. A filter in
    * place of `true` leaves it only those records. Whoever its source is for where it is left out.
@@ -109,15 +114,50 @@ export interface OwnWidget extends Kept {
 /** A ready-made widget as the plugin keeps it. */
 export type Widget = SourceWidget | OwnWidget
 
-const made = (kind: SourceWidget['kind'], slug: string, source: AnySource | string, { label, access, overrideAccess, trusted, home, width, data, fields, action, after, ...show }: Common & Loose): Widget => ({
-  slug, label, kind, source, show,
+/** What a widget is called where it was not given a slug: after what it shows. */
+export interface Named {
+  /**
+   * What Payload keeps the widget by on everybody's dashboard. Where it is left out it is the label in small
+   * letters (`open-tasks` for "Open tasks"), or without a label what the widget shows
+   * (`invoices-total-unpaid-month`). It then changes when they do: say it for a widget that is to stay where
+   * people put it whatever it comes to be called.
+   */
+  slug?: string
+}
+
+const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase()
+
+/** One measure as part of a slug: its name, or how it is worked out and of what. */
+const measureIn = (measure: unknown): string => {
+  if (typeof measure === 'string') return measure
+  const how = measure && typeof measure === 'object' ? CALCS.find(calc => calc in measure) : undefined
+  const of = how ? (measure as Record<string, unknown>)[how] : undefined
+  return how ? `${how}-${typeof of === 'string' ? of : 'formula'}` : 'count'
+}
+
+const slugOf = (kind: SourceWidget['kind'], source: AnySource | string, show: SourceWidget['show']) => kebab([
+  typeof source === 'string' ? source : source.slug,
+  ...(kind === 'list' ? [show.list ?? 'list'] : [show.measure ?? 'count'].flat().map(measureIn)),
+  show.filter,
+  show.period && show.period !== 'all' ? show.period : '',
+  kind === 'chart' ? `by-${show.by ?? 'time'}` : '',
+  kind === 'chart' && show.series ? `and-${show.series}` : '',
+].filter(Boolean).join('-'))
+
+const made = (kind: SourceWidget['kind'], slug: string | undefined, source: AnySource | string, { slug: own, label, access, overrideAccess, trusted, home, width, data, fields, action, after, ...show }: Common & Loose = {}): Widget => ({
+  // one without a label is named in `settled`, which knows the sources
+  slug: slug ?? own ?? (kebab(typeof label === 'string' ? label : label?.en ?? Object.values(label ?? {})[0] ?? '') || slugOf(kind, source, show)), label: label as Label, kind, source, show,
   ...(access ? { access } : {}), ...(overrideAccess ? { overrideAccess: true } : {}), ...(Array.isArray(trusted) ? { trusted } : {}), ...(home !== undefined ? { home } : {}), ...(width ? { width } : {}), ...(data ? { data } : {}), ...(fields ? { fields } : {}),
   ...(action ? { action } : {}), ...(after ? { after } : {}),
 })
 
 
+/** What `figure`, `list` and `chart` were given, with the slug first or without one. */
+const placed = (given: Loose[]): [string | undefined, AnySource | string, Loose] =>
+  (given.length > 2 ? [given[0], given[1], given[2]] : [undefined, given[0], given[1]])
+
 /** What a figure takes. Progress is towards a goal, so `as: 'progress'` needs one. */
-export type FigureOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string> = Common & Slots & Elevated & Narrowed<S, F> & {
+export type FigureOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string> = Common & Named & Slots & Elevated & Narrowed<S, F> & {
   /**
    * How many there are where it is left out. One of the source's measures by name, or one said in place: a number
    * of the collection, or a measure that adds one up, as `sum`, `avg`, `min` or `max` (`{ avg: 'total' }`).
@@ -164,27 +204,33 @@ type Progress<A> = 'progress' extends A ? { goal: number } : unknown
  * One figure: how many records, or one of a source's measures. Out of a source that is declared, or out of any
  * collection by its slug, which then offers what the plugin finds in it: a sum for each of its number fields.
  *
- *   figure('unpaid-invoices', invoices, { label: 'Unpaid invoices', filter: 'unpaid', measure: 'total' })
- *   figure('open-tasks', 'tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } })
- *   figure('longest-task', 'tasks', { label: 'Longest task', measure: { max: 'estimatedTime', format: 'hours' } })
- *   figure('sold', invoices, { label: 'Sold this month', measure: 'total', period: 'month', compare: 'previous', goal: 5000, as: 'progress' })
+ *   figure(invoices, { filter: 'unpaid', measure: 'total' })
+ *   figure('tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } })
+ *   figure('tasks', { label: 'Longest task', measure: { max: 'estimatedTime', format: 'hours' } })
+ *   figure(invoices, { slug: 'sold', label: 'Sold this month', measure: 'total', period: 'month', compare: 'previous', goal: 5000, as: 'progress' })
+ *
+ * The slug may also come first, as it did before 0.7: `figure('sold', invoices, { … })`.
  */
 export const figure: {
+  <S extends CollectionSlug, F extends string, M extends string, const A extends string = never>(source: Source<S, F, M, Loose, Loose, Loose>, show?: FigureOptions<S, F, NoInfer<M>> & { as?: A } & Progress<A>): Widget
+  <const S extends CollectionSlug, const A extends string = never>(source: S, show?: FigureOptions<S, never, Numbers<S> | 'count'> & { as?: A } & Progress<A>): Widget
   <S extends CollectionSlug, F extends string, M extends string, const A extends string = never>(slug: string, source: Source<S, F, M, Loose, Loose, Loose>, show: FigureOptions<S, F, NoInfer<M>> & { as?: A } & Progress<A>): Widget
   <const S extends CollectionSlug, const A extends string = never>(slug: string, source: S, show: FigureOptions<S, never, Numbers<S> | 'count'> & { as?: A } & Progress<A>): Widget
-} = (slug: string, source: AnySource | string, show: Loose) => made('figure', slug, source, show)
+} = (...given: Loose[]) => made('figure', ...placed(given))
 
 /** What a list takes: one of the source's lists, the first it declares where none is named. */
-export type ListOptions<S extends CollectionSlug = Loose, F extends string = string, L extends string = string> = Common & Slots & { list?: L; filter?: NoInfer<F>; where?: Narrowing<NoInfer<S>>; limit?: number; as?: As<'list'> }
+export type ListOptions<S extends CollectionSlug = Loose, F extends string = string, L extends string = string> = Common & Named & Slots & { list?: L; filter?: NoInfer<F>; where?: Narrowing<NoInfer<S>>; limit?: number; as?: As<'list'> }
 
 /** The first few rows of one of a source's lists, the first it declares where none is named; of a collection by its slug, its latest records. */
 export const list: {
+  <S extends CollectionSlug, F extends string, L extends string>(source: Source<S, F, Loose, L, Loose, Loose>, show?: ListOptions<S, F, NoInfer<L>>): Widget
+  <const S extends CollectionSlug>(source: S, show?: ListOptions<S, never, 'latest'>): Widget
   <S extends CollectionSlug, F extends string, L extends string>(slug: string, source: Source<S, F, Loose, L, Loose, Loose>, show: ListOptions<S, F, NoInfer<L>>): Widget
   <const S extends CollectionSlug>(slug: string, source: S, show: ListOptions<S, never, 'latest'>): Widget
-} = (slug: string, source: AnySource | string, show: Loose) => made('list', slug, source, show)
+} = (...given: Loose[]) => made('list', ...placed(given))
 
 /** What a chart takes. */
-export type ChartOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string, G extends string = string> = Common & Slots & Elevated & Narrowed<S, F> & {
+export type ChartOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string, G extends string = string> = Common & Named & Slots & Elevated & Narrowed<S, F> & {
   /** One measure, or several to set side by side: `['revenue', 'costs']`. Each is then a series. */
   measure?: M | Reckoned<M | Numbers<S>, Fields<S>> | (M | Reckoned<M | Numbers<S>, Fields<S>>)[]
   by?: G | 'time'
@@ -198,9 +244,11 @@ export type ChartOptions<S extends CollectionSlug = Loose, F extends string = st
 
 /** A measure over time, or split by one of the source's groups, as bars unless `as` says otherwise; of a collection by its slug, by any of its selects, checkboxes and relationships. */
 export const chart: {
+  <S extends CollectionSlug, F extends string, M extends string, G extends string>(source: Source<S, F, M, Loose, G, Loose>, show?: ChartOptions<S, F, NoInfer<M>, NoInfer<G>>): Widget
+  <const S extends CollectionSlug>(source: S, show?: ChartOptions<S, never, Numbers<S> | 'count', Fields<S>>): Widget
   <S extends CollectionSlug, F extends string, M extends string, G extends string>(slug: string, source: Source<S, F, M, Loose, G, Loose>, show: ChartOptions<S, F, NoInfer<M>, NoInfer<G>>): Widget
   <const S extends CollectionSlug>(slug: string, source: S, show: ChartOptions<S, never, Numbers<S> | 'count', Fields<S>>): Widget
-} = (slug: string, source: AnySource | string, show: Loose) => made('chart', slug, source, show)
+} = (...given: Loose[]) => made('chart', ...placed(given))
 
 /**
  * A widget that is all your own: any server component, as Payload takes them. Here it is given a place in the
@@ -210,6 +258,7 @@ export const chart: {
  *   widget('shortcuts', { label: 'Shortcuts', Component: 'src/components/Shortcuts.tsx#Shortcuts' })
  */
 export const widget = (slug: string, { label, access, home, width, Component, size = 'wide', fields, data }: Common & {
+  label: Label
   Component: string
   /** As small as a figure, or as wide as a list. */
   size?: 'tile' | 'wide'
@@ -374,18 +423,39 @@ export const settled = (options: Options, config: Config): Settings => {
     return `${count} ${forms[new Intl.PluralRules(language).select(count)] ?? forms.other ?? many}`
   }
   const languages = Object.keys(config.i18n?.supportedLanguages ?? {})
+  const sources = sourcesOf(options.sources, config, options.discover !== false)
+  // what is already in several languages is said in the one asked for; failing that its English is translated like the rest
+  const sayIn = (language: string) => (text: Label, vars?: Vars) => (typeof text === 'string' ? translate(language, text, vars)
+    : text[language] ? fill(text[language], vars)
+      : text.en ? translate(language, text.en, vars) : fill(Object.values(text)[0] ?? '', vars))
+  /** A widget that was given no label, called after what it shows, as its tile is where it is drawn without one. */
+  const named = (widget: Widget): Widget => {
+    if (widget.label || widget.kind === 'own') return widget
+    const { show } = widget
+    const source = typeof widget.source === 'string' ? sourceCalled(sources, widget.source) : widget.source
+    if (!source) return { ...widget, label: worded(widget.slug) }
+    const part = widget.kind === 'list' ? source.lists?.[show.list ?? Object.keys(source.lists ?? {})[0] ?? '']
+      : typeof show.measure === 'string' ? source.measures[show.measure] : undefined
+    const filter = source.filters[part?.filter ?? show.filter ?? '']
+    const split = widget.kind === 'chart' && show.by && show.by !== 'time' ? (source.groups as Record<string, Label> | undefined)?.[show.by] : undefined
+    const whole = source.label ?? labelled((config.collections ?? []).find(collection => collection.slug === source.slug)?.labels?.plural, source.slug)
+    const parts = [filter?.label, part && !('counts' in part && part.counts) ? part.label : undefined].filter((label): label is Label => !!label)
+    const title = (language: string) => {
+      const t = sayIn(language)
+      return [t(whole), ...parts.map(label => t(label).toLowerCase()), ...(split ? [t('by {what}', { what: t(split).toLowerCase() })] : [])].join(' · ')
+    }
+    const several = languages.length > 0 && (!!i18n.translate || !!i18n.translations || [whole, ...parts, split].some(label => label && typeof label !== 'string'))
+    return { ...widget, label: several ? Object.fromEntries(languages.map(language => [language, title(language)])) : title('en') }
+  }
   return {
-    sources: sourcesOf(options.sources, config, options.discover !== false),
-    widgets: options.widgets ?? [],
+    sources,
+    widgets: (options.widgets ?? []).map(named),
     views: options.views ?? {},
     layout: options.layout ?? {},
     words: req => {
       const language = req.i18n?.language || 'en'
       return {
-        // what is already in several languages is said in the one asked for; failing that its English is translated like the rest
-        t: (text, vars) => (typeof text === 'string' ? translate(language, text, vars)
-          : text[language] ? fill(text[language], vars)
-            : text.en ? translate(language, text.en, vars) : fill(Object.values(text)[0] ?? '', vars)),
+        t: sayIn(language),
         plural: (count, one, many) => i18n.plural?.(language, count, one, many) ?? counted(language, count, one, many),
         locale: i18n.locale?.(language) ?? language,
       }

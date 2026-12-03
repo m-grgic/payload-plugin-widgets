@@ -62,7 +62,7 @@ const CODES: Record<string, ProblemCode> = {
   'Progress is towards a goal: give it one': 'no-goal',
   'There is nothing before this to compare it with: give it a period that has a beginning': 'nothing-before',
   '"{name}" of {source} gives no number to compare or to set against a goal': 'no-comparable-figure',
-  'There are two widgets called "{name}"': 'duplicate-slug',
+  'There are two widgets called "{name}": give one of them a `slug` of its own': 'duplicate-slug',
   'A widget cannot be called "{name}": {owner} has one called that': 'reserved-slug',
   'This took longer to read than the {seconds} s it is given': 'timed-out',
 }
@@ -381,7 +381,7 @@ export const slugProblems = (slugs: string[], taken: Record<string, string> = {}
   return slugs.flatMap((slug): [string, Problem][] => {
     const owner = RESERVED[slug] ?? taken[slug]
     if (owner) return [[slug, said('A widget cannot be called "{name}": {owner} has one called that', { name: slug, owner })]]
-    if (seen.has(slug)) return [[slug, said('There are two widgets called "{name}"', { name: slug })]]
+    if (seen.has(slug)) return [[slug, said('There are two widgets called "{name}": give one of them a `slug` of its own', { name: slug })]]
     seen.add(slug)
     return []
   })

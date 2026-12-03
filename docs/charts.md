@@ -3,8 +3,8 @@
 ![The same chart as bars, as columns and as a line](https://raw.githubusercontent.com/m-grgic/payload-plugin-widgets/main/docs/charts.png)
 
 ```ts
-chart('revenue-by-month', 'orders', { label: 'Revenue by month', measure: 'total', by: 'time', period: 'last12', as: 'columns' })
-chart('orders-by-status', 'orders', { label: 'Orders by status', by: 'status', period: 'year' })
+chart('orders', { label: 'Revenue by month', measure: 'total', by: 'time', period: 'last12', as: 'columns' })
+chart('orders', { label: 'Orders by status', by: 'status', period: 'year' })
 ```
 
 | Option | | |
@@ -32,8 +32,8 @@ and named above it with what it comes to:
 ![Columns stacked by status, and two measures as two lines](https://raw.githubusercontent.com/m-grgic/payload-plugin-widgets/main/docs/series.png)
 
 ```ts
-chart('revenue-by-status', 'orders', { label: 'Orders by month and status', measure: 'total', by: 'time', series: 'status', period: 'last12', as: 'columns' })
-chart('revenue-and-orders', orders, { label: 'Revenue and orders', filter: 'sold', measure: ['revenue', 'count'], by: 'time', period: 'last12', as: 'line' })
+chart('orders', { slug: 'revenue-by-status', label: 'Orders by month and status', measure: 'total', by: 'time', series: 'status', period: 'last12', as: 'columns' })
+chart(orders, { label: 'Revenue and orders', filter: 'sold', measure: ['revenue', 'count'], by: 'time', period: 'last12', as: 'line' })
 ```
 
 A chart takes `series` or several measures, not both, and it cannot be split by the same field twice

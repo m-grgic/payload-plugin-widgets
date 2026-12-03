@@ -73,7 +73,7 @@ export const STRINGS = [
   'In the formula, at "{at}": {way} takes at least one part',
   'In the formula, at "{at}": when takes what a record has to have, and a then',
   'In the formula, at "{at}": a part is a number, a number field, or one of add, subtract, multiply, divide, first and when',
-  'There are two widgets called "{name}"',
+  'There are two widgets called "{name}": give one of them a `slug` of its own',
   'This took longer to read than the {seconds} s it is given',
   'A widget cannot be called "{name}": {owner} has one called that',
   'Did you mean "{name}"?',

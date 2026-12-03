@@ -132,3 +132,39 @@ test('a widget set up under a name its source had before reads the source of tod
   const kept = { source: 'elsewhere', measure: 'elsewhere.count' }
   assert.equal(renamed(sources, kept), kept)
 })
+
+test('a widget without a slug or a label is called after what it shows', async () => {
+  const orders = source('orders', {
+    label: 'Orders',
+    filters: { unpaid: { label: 'Unpaid', where: { paid: { equals: false } } } },
+    measures: { total: { sum: 'total', label: 'Total' } },
+    groups: { paid: 'Paid' },
+  })
+  const widgets = [
+    figure(orders, { filter: 'unpaid', measure: 'total', period: 'month' }),
+    figure('posts'),
+    figure(orders, { measure: { avg: 'total' } }),
+    list('posts'),
+    chart(orders, { measure: 'total', by: 'paid' }),
+    chart('posts', { slug: 'posts-over-time', label: 'Posts written' }),
+    // the slug first, as before 0.7
+    figure('all-posts', 'posts', { label: 'Posts' }),
+  ]
+  assert.deepEqual(widgets.map(one => one.slug), [
+    'orders-total-unpaid-month', 'posts-count', 'orders-avg-total', 'posts-list', 'orders-total-by-paid', 'posts-over-time', 'all-posts',
+  ])
+  const built = await widgetsPlugin({ sources: { orders }, widgets })(config())
+  const labels = Object.fromEntries((dashboard(built).widgets as unknown as { slug: string; label: unknown }[]).map(one => [one.slug, one.label]))
+  assert.equal(labels['orders-total-unpaid-month'], 'Orders · unpaid · total')
+  assert.equal(labels['posts-count'], 'Posts')
+  assert.equal(labels['orders-total-by-paid'], 'Orders · total · by paid')
+  assert.equal(labels['posts-over-time'], 'Posts written')
+
+  // in every language of the admin where the words are translated
+  const hr = await widgetsPlugin({ sources: { orders }, widgets: [figure(orders, { filter: 'unpaid' })], i18n: { translations: { hr: { Orders: 'Narudžbe', Unpaid: 'Neplaćeno' } } } })(
+    { ...config(), i18n: { supportedLanguages: { en: {}, hr: {} } } } as unknown as Config)
+  assert.deepEqual((dashboard(hr).widgets as unknown as { label: unknown }[])[0].label, { en: 'Orders · unpaid', hr: 'Narudžbe · neplaćeno' })
+
+  // two that show the same are told to say what they are called
+  await assert.rejects(async () => widgetsPlugin({ widgets: [figure('posts'), figure('posts', { where: { status: { equals: 'draft' } } })] })(config()), /give one of them a `slug` of its own/)
+})

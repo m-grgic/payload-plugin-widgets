@@ -124,8 +124,8 @@ const orders = source('orders', {
 widgetsPlugin({
   sources: { orders },
   widgets: [
-    figure('unpaid', orders, { label: 'Unpaid orders', filter: 'unpaid', measure: 'revenue' }),
-    chart('by-customer', orders, { label: 'Sold by customer', filter: 'sold', measure: 'revenue', by: 'customer' }),
+    figure(orders, { slug: 'unpaid', label: 'Unpaid orders', filter: 'unpaid', measure: 'revenue' }),
+    chart(orders, { slug: 'by-customer', label: 'Sold by customer', filter: 'sold', measure: 'revenue', by: 'customer' }),
   ],
 })
 ```

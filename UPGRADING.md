@@ -32,6 +32,13 @@ The old way of calling the two still works. A `remark` that only counts another 
 `counted`, `amountOf` and `Selection` are exported from `payload-plugin-widgets` itself. They are still exported
 from `payload-plugin-widgets/advanced` too.
 
+### The slug need not come first
+
+Nothing to change: `figure('sold', invoices, { … })` works as it did. New widgets can leave the slug out,
+`figure(invoices, { label: 'Sold this month', … })`, and are then kept by `sold-this-month`. Do not take the slug
+off a widget that is already on people's dashboards unless the label makes the same one: under another slug it is
+another widget to Payload, and gone from where they put it.
+
 ### 2. `userWidgets.access` is a Payload `Access`
 
 It is asked as Payload asks a collection, with `{ req }`, where it was handed the request alone.

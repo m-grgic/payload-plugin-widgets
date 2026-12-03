@@ -145,7 +145,7 @@ error comes from another copy of the plugin.
 | `no-goal` | Progress is towards a goal: give it one |
 | `nothing-before` | There is nothing before this to compare it with: give it a period that has a beginning |
 | `no-comparable-figure` | "{name}" of {source} gives no number to compare or to set against a goal |
-| `duplicate-slug` | There are two widgets called "{name}" |
+| `duplicate-slug` | There are two widgets called "{name}": give one of them a `slug` of its own |
 | `reserved-slug` | A widget cannot be called "{name}": {owner} has one called that |
 | `timed-out` | This took longer to read than the {seconds} s it is given |
 | `misconfigured` | anything else |

@@ -18,6 +18,9 @@ until 1.0.0 a minor version may change what a config is written like, and says s
   `payload-plugin-widgets/rsc`.
 - **Added:** a component the import map has not got (a widget's own, an `after`, a view) is said as Payload
   starts, and on the tile of a view, instead of being drawn as nothing.
+- **Added:** `figure`, `list` and `chart` take the source first and need neither a slug nor a label:
+  `figure(invoices, { filter: 'unpaid', measure: 'total' })`. The slug is then the label in small letters, or what
+  the widget shows, and the label what it shows. The slug may still come first, and `slug` may be said with the rest.
 - **Changed:** a measure's and a list's `read`, and a filter's `remark`, are handed one object:
   `({ context, selection, source })`, with `limit` for a list and `found` for a remark. `records` and `counted`
   take it as it is. See [upgrading](./UPGRADING.md#06--07).

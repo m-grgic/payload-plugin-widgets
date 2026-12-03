@@ -73,7 +73,7 @@ relationship points at:
 ```ts
 import { figure, raw } from 'payload-plugin-widgets'
 
-figure('croatia', 'orders', { label: 'From Croatia', where: raw({ 'customer.country': { equals: 'Croatia' } }) })
+figure('orders', { slug: 'croatia', label: 'From Croatia', where: raw({ 'customer.country': { equals: 'Croatia' } }) })
 ```
 
 A component or a `read*` function given a collection by its slug works out the collection from it, as one given a
@@ -128,7 +128,7 @@ a problem: `dueDate is a date: "tomorow" is neither a date (YYYY-MM-DD) nor a mo
 `period`, they are the period:
 
 ```ts
-figure('sold-lately', 'orders', { label: 'Sold in the last two months', from: 'startOfMonth-2m', to: 'yesterday' })
+figure('orders', { slug: 'sold-lately', label: 'Sold in the last two months', from: 'startOfMonth-2m', to: 'yesterday' })
 ```
 
 `PERIODS` lists the periods with what the drawer calls them. A figure with `compare` needs a period that has a

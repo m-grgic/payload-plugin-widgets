@@ -108,7 +108,7 @@ test('a slug that is taken is said as that, not as something set up with what is
     }
     return ''
   }
-  assert.match(message(figure('a', 'orders', { label: 'x' }), figure('a', 'posts', { label: 'y' })), /^widgetsPlugin: a widget is called by a slug that is taken\n {2}- "a": There are two widgets called "a"\.$/)
+  assert.match(message(figure('a', 'orders', { label: 'x' }), figure('a', 'posts', { label: 'y' })), /^widgetsPlugin: a widget is called by a slug that is taken\n {2}- "a": There are two widgets called "a": give one of them a `slug` of its own\.$/)
   assert.match(message(figure('a', 'orders', { label: 'x' }), figure('a', 'posts', { label: 'y' }), list('chart', 'posts', { label: 'z' })),
     /^widgetsPlugin: some widgets are called by slugs that are taken\n/)
   assert.match(message(figure('a', 'orders', { label: 'x', where: { totl: { equals: 1 } } })), /^widgetsPlugin: a widget is set up with what is not there\n/)

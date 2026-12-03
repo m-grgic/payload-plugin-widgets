@@ -93,7 +93,7 @@ const admins: Access = ({ req }) => Boolean(req.user?.roles?.includes('admin'))
 const theirOwn: Access = ({ req }) => ({ assignee: { equals: req.user?.id } })
 
 source('orders', { access: admins })                                 // nobody else is offered it
-figure('my-tasks', 'tasks', { label: 'My tasks', access: theirOwn })  // everybody's is their own
+figure('tasks', { label: 'My tasks', access: theirOwn })  // everybody's is their own
 <Figure req={req} source="orders" measure="total" access={admins} />
 await readFigure(req, 'orders', { measure: 'total', access: admins })
 ```
@@ -118,7 +118,8 @@ A figure or a chart can say more than its reader may read: revenue for a team th
 the local API, that is `overrideAccess`, and as there, who then sees it is yours to say:
 
 ```ts
-figure('revenue', 'orders', {
+figure('orders', {
+  slug: 'revenue',
   label: 'Revenue this month', measure: 'total', period: 'month',
   overrideAccess: true,
   access: ({ req }) => Boolean(req.user?.roles?.some(role => role === 'admin' || role === 'sales')),
@@ -153,7 +154,8 @@ in `trusted` reach `context.data` as they were saved. Every other setting stays 
 no `trusted`, none are taken.
 
 ```ts
-figure('team-revenue', 'orders', {
+figure('orders', {
+  slug: 'team-revenue',
   label: 'Revenue of the team', measure: 'total', overrideAccess: true, access: staff,
   fields: [{ name: 'team', type: 'select', options: ['north', 'south'] }],
   data: { team: 'north' },

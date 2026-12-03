@@ -53,11 +53,11 @@ widgetsPlugin({
   currency: 'EUR',
   timeZone: 'Europe/Zagreb',
   widgets: [
-    figure('open-tasks', 'tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
-    figure('overdue', 'tasks', { label: 'Overdue', where: { dueDate: { less_than: 'today' }, status: { not_equals: 'done' } } }),
-    figure('sold', 'orders', { label: 'Sold this month', measure: 'total', period: 'month', compare: 'previous' }),
-    chart('orders-by-month', 'orders', { label: 'Orders', measure: 'total', by: 'time', period: 'last12', as: 'columns' }),
-    list('latest-orders', 'orders', { label: 'Latest orders', limit: 5 }),
+    figure('tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
+    figure('tasks', { label: 'Overdue', where: { dueDate: { less_than: 'today' }, status: { not_equals: 'done' } } }),
+    figure('orders', { label: 'Sold this month', measure: 'total', period: 'month', compare: 'previous' }),
+    chart('orders', { label: 'Orders by month', measure: 'total', by: 'time', period: 'last12', as: 'columns' }),
+    list('orders', { label: 'Latest orders', limit: 5 }),
   ],
 })
 ```

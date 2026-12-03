@@ -79,8 +79,8 @@ all of it), then Payload's cards of every collection. To change that:
 ```ts
 widgetsPlugin({
   widgets: [
-    figure('unpaid', invoices, { label: 'Unpaid invoices', measure: 'total', width: 'small' }),
-    chart('by-month', invoices, { label: 'Invoiced by month', by: 'time', width: 'full' }),
+    figure(invoices, { slug: 'unpaid', label: 'Unpaid invoices', measure: 'total', width: 'small' }),
+    chart(invoices, { slug: 'by-month', label: 'Invoiced by month', by: 'time', width: 'full' }),
   ],
   layout: { collections: false, order: 'given' },
 })
@@ -101,19 +101,31 @@ then there to be added.
 `widgets` in the options is the dashboard everybody starts with, in the order given: figures first in a row of
 small tiles, then lists and charts side by side, then Payload's own list of collections.
 
-Each is made by a function that takes a **slug** of its own (what Payload keeps it by, and `data-widget` in a
-stylesheet), a **source** (a collection's slug, or a [declared source](./sources-and-measures.md#declaring-a-source)),
-and what it shows. Two widgets may not have one slug, and none may be called `figure`, `records` or `chart` (the
-drawer's own) or `collections` (Payload's).
+Each is made by a function that takes a **source** (a collection's slug, or a
+[declared source](./sources-and-measures.md#declaring-a-source)) and what it shows.
+
+Everything in what it shows may be left out, the name too:
+
+| | Where it is left out |
+| --- | --- |
+| `label` | What it shows: "Orders · unpaid · total", in every language of the admin. |
+| `slug` | The label in small letters, `open-tasks` for "Open tasks"; without a label what it shows, `orders-total-unpaid-month`. |
+
+The slug is what Payload keeps a widget by on everybody's dashboard, and `data-widget` in a stylesheet. One that
+is left out changes when the label does, and whoever had placed the widget then finds it gone: give a `slug` to
+a widget that is to stay put whatever it comes to be called. Two widgets may not have one slug, and none may be
+called `figure`, `records` or `chart` (the drawer's own) or `collections` (Payload's).
+
+The slug may also come first, as it had to before 0.7: `figure('sold', 'orders', { label: 'Sold this month' })`.
 
 ```ts
 import { chart, figure, list, widgetsPlugin } from 'payload-plugin-widgets'
 
 widgetsPlugin({
   widgets: [
-    figure('open-tasks', 'tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
-    chart('orders-by-month', 'orders', { label: 'Orders', measure: 'total', by: 'time', period: 'last12', as: 'columns' }),
-    list('latest-orders', 'orders', { label: 'Latest orders', limit: 5 }),
+    figure('tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
+    chart('orders', { label: 'Orders by month', measure: 'total', by: 'time', period: 'last12', as: 'columns' }),
+    list('orders', { label: 'Latest orders', limit: 5 }),
   ],
 })
 ```
@@ -129,7 +141,8 @@ Charts have [a page of their own](./charts.md).
 ![A figure as a number, as progress and over a sparkline](https://raw.githubusercontent.com/m-grgic/payload-plugin-widgets/main/docs/figures.png)
 
 ```ts
-figure('sold', 'orders', {
+figure('orders', {
+  slug: 'sold',
   label: 'Sold this month',
   measure: 'total',        // a number field (its sum), or { sum | avg | min | max: 'field' }; left out: how many
   period: 'month',
@@ -168,8 +181,8 @@ set against the same days a year before, and the line says "on the year before".
 ### Lists
 
 ```ts
-list('latest-orders', 'orders', { label: 'Latest orders', limit: 5 })
-list('my-tasks', tasks, { label: 'My tasks', list: 'upcoming', filter: 'open' })
+list('orders', { label: 'Latest orders', limit: 5 })
+list(tasks, { label: 'My tasks', list: 'upcoming', filter: 'open' })
 ```
 
 | Option | | |

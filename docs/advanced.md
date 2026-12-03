@@ -16,7 +16,7 @@ asked for with `as`:
 ```ts
 widgetsPlugin({
   views: { donut: { kind: 'chart', label: 'A donut', Component: 'src/components/Donut.tsx#Donut' } },
-  widgets: [chart('by-status', 'tasks', { label: 'Tasks by status', by: 'status', as: 'donut' })],
+  widgets: [chart('tasks', { slug: 'by-status', label: 'Tasks by status', by: 'status', as: 'donut' })],
 })
 ```
 
@@ -54,7 +54,7 @@ component only, so a client one leaves it out of its props: `Omit<ChartViewProps
 
 ```ts
 views: { area: { kind: 'chart', label: 'An area chart', Component: 'src/components/AreaView.tsx#AreaView' } },
-widgets: [chart('revenue-by-status', 'orders', { label: 'Revenue', measure: 'total', by: 'time', series: 'status', as: 'area' })],
+widgets: [chart('orders', { slug: 'revenue-by-status', label: 'Revenue', measure: 'total', by: 'time', series: 'status', as: 'area' })],
 ```
 
 ```tsx
