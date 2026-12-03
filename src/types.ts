@@ -52,15 +52,27 @@ export const PERIODS = [
   { label: 'Today', value: 'today' },
   { label: 'Before today', value: 'past' },
   { label: 'From today on', value: 'upcoming' },
+  { label: 'This week', value: 'week' },
   { label: 'This month', value: 'month' },
+  { label: 'This quarter', value: 'quarter' },
   { label: 'This year', value: 'year' },
+  { label: 'Last month', value: 'lastMonth' },
+  { label: 'Last year', value: 'lastYear' },
+  { label: 'The last 7 days', value: 'last7' },
   { label: 'The last 30 days', value: 'last30' },
+  { label: 'The last 90 days', value: 'last90' },
   { label: 'The last 12 months', value: 'last12' },
   // between two dates the widget is given; either may be left open
   { label: 'Between two dates', value: 'custom' },
 ] as const
 
 export type Period = (typeof PERIODS)[number]['value']
+
+/** What a figure is set against: the period before it, which is as long, or the same days a year before. */
+export type Compare = 'previous' | 'year'
+
+/** What a bar of a chart over time stands for. */
+export type Every = 'day' | 'week' | 'month'
 
 export interface Context {
   payload: Payload

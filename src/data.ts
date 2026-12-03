@@ -1,7 +1,7 @@
 import type { Access, CollectionSlug, PayloadRequest } from 'payload'
 import { contextFor } from './context'
 import { readChart as chartOf, readFigure as figureOf, readList as listOf, type ChartPick, type FigurePick, type ListPick } from './read'
-import type { Doc, Fields, Narrowing, Numbers, Paths, Period, Reckoned, Source } from './types'
+import type { Compare, Doc, Every, Fields, Narrowing, Numbers, Paths, Period, Reckoned, Source } from './types'
 
 // What a widget would show, without the widget: for a page, a component or an endpoint that draws it its own way.
 //
@@ -31,7 +31,7 @@ export type Narrowed<F extends string, K extends string, S extends CollectionSlu
   period?: Period
   /** The date the period goes by, by its path as a source's `date` is: the source's own where it is left out. */
   date?: Paths<Doc<NoInfer<S>>, string>
-  /** For the period between two dates: the first and the last day, as YYYY-MM-DD. */
+  /** The period between two days, the first and the last: each a date (YYYY-MM-DD) or a moment by name (`'startOfMonth-2m'`). */
   from?: string
   to?: string
   /** Only what belongs to one of something, as the source's `scopes` call it: `{ project: 12 }`. */
@@ -52,7 +52,7 @@ type Picked<S extends CollectionSlug, M extends string> = M | Reckoned<M | Numbe
 /** What `readFigure` and `<Figure>` take besides the request and the source. */
 export type ReadFigureOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string, K extends string = string> = Narrowed<F, K, S> & Elevated & {
   measure?: Picked<S, NoInfer<M>>
-  compare?: 'previous'
+  compare?: Compare
   goal?: number
   note?: string
   /** `'sparkline'` to have what it was over time as well, as `series`. */
@@ -65,7 +65,7 @@ export type ReadListOptions<S extends CollectionSlug = Loose, F extends string =
   Narrowed<F, K, S> & { list?: NoInfer<L>; limit?: number }
 /** What `readChart` and `<Chart>` take besides the request and the source. */
 export type ReadChartOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string, G extends string = string, K extends string = string> =
-  Narrowed<F, K, S> & Elevated & { measure?: Picked<S, NoInfer<M>> | Picked<S, NoInfer<M>>[]; by?: NoInfer<G> | 'time'; series?: NoInfer<G> }
+  Narrowed<F, K, S> & Elevated & { measure?: Picked<S, NoInfer<M>> | Picked<S, NoInfer<M>>[]; by?: NoInfer<G> | 'time'; every?: Every; series?: NoInfer<G> }
 
 /**
  * One figure: `value` as it is shown, with the line under it, how urgent it is and the list behind it; asked for,

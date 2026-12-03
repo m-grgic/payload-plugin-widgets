@@ -61,7 +61,7 @@ export const FigureWidget = async ({ req, widgetData: data }: WidgetServerProps)
   return (
     <Figure
       req={req} owned {...picked(data)} measure={measured(req, data)}
-      compare={data.compare === 'previous' ? 'previous' : undefined}
+      compare={data.compare === 'previous' || data.compare === 'year' ? data.compare : undefined}
       goal={Number(data.goal) > 0 ? Number(data.goal) : undefined}
       note={typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined}
     />
@@ -79,7 +79,7 @@ export const ChartWidget = async ({ req, widgetData: data }: WidgetServerProps) 
   if (!data?.source) return unset(req, 'Chart')
   const denied = await refused(req, 'chart', 'Chart', data)
   if (denied) return denied
-  return <Chart req={req} owned {...picked(data)} measure={measured(req, data)} by={data.by === 'time' ? 'time' : chosen(data.by, data.source) ?? 'time'} series={chosen(data.series, data.source)} />
+  return <Chart req={req} owned {...picked(data)} measure={measured(req, data)} by={data.by === 'time' ? 'time' : chosen(data.by, data.source) ?? 'time'} series={chosen(data.series, data.source)} every={data.every === 'day' || data.every === 'week' || data.every === 'month' ? data.every : undefined} />
 }
 
 /** A ready-made widget: one of those the plugin was given, found by the slug it is drawn for. */

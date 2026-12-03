@@ -157,11 +157,11 @@ test('with strict: false nothing about the fields stops the config, and it is sa
 })
 
 test('a translation of what the widgets do not say, but nearly do, is said as Payload starts', async () => {
-  const built = await widgetsPlugin({ i18n: { translations: { de: { 'Todya': 'Heute', 'Yes': 'Ja', 'Sold this quarter': 'Verkauft' } } } })(config())
+  const built = await widgetsPlugin({ i18n: { translations: { de: { 'Todya': 'Heute', 'Yes': 'Ja', 'Sold this season': 'Verkauft' } } } })(config())
   const said = await started(built)
   assert.equal(said.warn.length, 1)
   assert.match(String(said.warn[0]), /de "Todya": did you mean "Today"\?/)
-  assert.deepEqual(misspelt({ hr: { 'Sold this quarter': 'Prodano', 'Revenue': 'Prihod' } }), [])
+  assert.deepEqual(misspelt({ hr: { 'Sold this season': 'Prodano', 'Revenue': 'Prihod' } }), [])
 })
 
 test('the demo boots as it is: its config is built and every widget in it checks out', async () => {

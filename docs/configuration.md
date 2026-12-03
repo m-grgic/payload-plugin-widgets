@@ -143,7 +143,7 @@ figure('sold', 'orders', {
 | Option | | |
 | --- | --- | --- |
 | `measure` | `string \| { sum \| avg \| min \| max: field or formula, format?, currency? }` | How many there are where it is left out. A number field by name is added up. Of a declared source, one of its measures by name. One said in place is of a number field of the collection, or a [formula](./sources-and-measures.md#formulas). |
-| `compare` | `'previous'` | Also read for the period before. Needs a period that has a beginning: not `all`, `past` or `upcoming`, and `custom` only with a `from`. |
+| `compare` | `'previous' \| 'year'` | Also read for the period before, or for the same days a year before. Needs a period that has a beginning: not `all`, `past` or `upcoming`, and `custom` only with a `from`. |
 | `goal` | `number` | What the figure is set against, in what the measure counts. |
 | `as` | `'number' \| 'progress' \| 'sparkline'` or a view of your own | `progress` draws how far towards the goal it is, and does not compile without a `goal`; `sparkline` what it was over the period. |
 | `note` | `string` | The line under the number, in place of the usual one. |
@@ -160,8 +160,10 @@ note can use:
 | `{previous}`, `{change}` | with `compare`: what it was then, and by how much it changed ("+12%") |
 | `{goal}`, `{percent}`, `{left}` | with a goal: the goal, how much of it this is, and how much is missing |
 
-A month or a year to date is compared with the same days of the one before; any other period with the one that is
-as long and ends where it starts. On 31 March, "this month" is set against the whole of February.
+With `'previous'`, a week, a month, a quarter or a year to date is compared with the same days of the one before;
+`lastMonth` and `lastYear` with the whole of the one before them; any other period with the one that is as long and
+ends where it starts. On 31 March, "this month" is set against the whole of February. With `'year'`, any period is
+set against the same days a year before, and the line says "on the year before".
 
 ### Lists
 

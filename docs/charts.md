@@ -11,13 +11,14 @@ chart('orders-by-status', 'orders', { label: 'Orders by status', by: 'status', p
 | --- | --- | --- |
 | `measure` | as of a [figure](./configuration.md#figures), or several | What is drawn. How many there are where it is left out. Several are a series each: `['revenue', 'count']`. |
 | `by` | `'time'` or a group | Over time, or split by a select, a checkbox or a relationship of the collection. A select gives the labels of its options, a relationship the titles of what it points at. |
+| `every` | `'day' \| 'week' \| 'month'` | Over time, what a bar stands for. A week starts on the day `weekStartsOn` says. |
 | `series` | a group | A series for each of what is in another field: every bar told apart by it. The five there is most of, and the rest as one. |
 | `as` | `'bars' \| 'columns' \| 'line'` or a view of your own | Bars one to a row where it is left out. |
 
 It also takes what [every ready-made widget takes](./configuration.md#what-all-of-them-take): `filter`, `where`,
 `period`, `date`, `from`, `to`, `access`, `overrideAccess`, `home`, `action` and `after`.
 
-Over time, a chart is drawn by day up to two months and by month beyond. Split by a field, it draws the eight
+Over time, a chart is drawn by day up to two months and by month beyond, unless `every` says what a bar is. Split by a field, it draws the eight
 there is most of, and the rest as "Other". Each bar leads to the records it is made of.
 
 The titles of what a relationship points at are read as the person looking, even under `overrideAccess`. What

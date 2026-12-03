@@ -146,7 +146,7 @@ export const setUp = (settings: Settings): Widget[] => {
         part('When', [
           period, ...dates,
           {
-            name: 'compare', type: 'select', label: 'Compared with', options: [{ label: 'The period before', value: 'previous' }],
+            name: 'compare', type: 'select', label: 'Compared with', options: [{ label: 'The period before', value: 'previous' }, { label: 'The year before', value: 'year' }],
             admin: { condition: (data, sibling) => !!sibling?.period && !['all', 'past', 'upcoming'].includes(String(sibling.period)), description: 'Leave empty for no comparison.' },
           },
         ]),
@@ -207,7 +207,14 @@ export const setUp = (settings: Settings): Widget[] => {
             admin: { condition: has(source => source.groups, 1), description: 'Leave empty for one.' },
           },
         ]),
-        part('When', [period, ...dates]),
+        part('When', [
+          period, ...dates,
+          {
+            name: 'every', type: 'select', label: 'A bar for each',
+            options: [{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }, { label: 'Month', value: 'month' }],
+            admin: { condition: (data, sibling) => !sibling?.by || sibling.by === 'time', description: 'Only over time. Leave empty for a day up to two months, a month beyond.' },
+          },
+        ]),
         part('How it looks', [...drawn('chart'), title]),
       ],
     },

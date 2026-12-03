@@ -118,12 +118,21 @@ a problem: `dueDate is a date: "tomorow" is neither a date (YYYY-MM-DD) nor a mo
 | `today` | |
 | `past` | before today |
 | `upcoming` | from today on |
-| `month`, `year` | this month or this year, to date |
-| `last30`, `last12` | the last 30 days, the last 12 months |
-| `custom` | between `from` and `to`, as `YYYY-MM-DD`; either may be left out |
+| `week`, `month`, `quarter`, `year` | this week, month, quarter or year, to date |
+| `lastMonth`, `lastYear` | the whole of the month or the year before this one |
+| `last7`, `last30`, `last90` | the last 7, 30 or 90 days, today the last of them |
+| `last12` | the last 12 months |
+| `custom` | between `from` and `to`; either may be left out |
 
-`PERIODS` lists them with what the drawer calls them. A figure with `compare: 'previous'` needs a period that has
-a beginning: not `all`, `past` or `upcoming`, and `custom` only with a `from`.
+`from` and `to` are each a date (`YYYY-MM-DD`) or a [moment](#moments), which moves with the day. Given without a
+`period`, they are the period:
+
+```ts
+figure('sold-lately', 'orders', { label: 'Sold in the last two months', from: 'startOfMonth-2m', to: 'yesterday' })
+```
+
+`PERIODS` lists the periods with what the drawer calls them. A figure with `compare` needs a period that has a
+beginning: not `all`, `past` or `upcoming`, and `custom` only with a `from`.
 
 ## Which date a period goes by
 

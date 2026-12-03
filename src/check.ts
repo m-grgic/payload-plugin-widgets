@@ -138,7 +138,7 @@ export const viewProblems = (kind: Kind, as: unknown, views: Record<string, View
 /** What a figure is asked for that it cannot give as it is set up. */
 export const figureProblems = (pick: { as?: unknown; goal?: unknown; compare?: unknown; period?: unknown; from?: unknown }): Problem[] => [
   ...(pick.as === 'progress' && !(Number(pick.goal) > 0) ? [said('Progress is towards a goal: give it one')] : []),
-  ...(pick.compare && (!pick.period || ['all', 'past', 'upcoming'].includes(String(pick.period)) || (pick.period === 'custom' && !pick.from))
+  ...(pick.compare && ((!pick.period && !pick.from) || ['all', 'past', 'upcoming'].includes(String(pick.period)) || (pick.period === 'custom' && !pick.from))
     ? [said('There is nothing before this to compare it with: give it a period that has a beginning')] : []),
 ]
 

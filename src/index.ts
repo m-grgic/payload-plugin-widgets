@@ -65,7 +65,7 @@ export { Misconfigured, readChart, readFigure, readList, TimedOut, Unavailable }
 export type { Bar, ChartReading, Series } from './read'
 export { anyOf, count, PERIODS, raw, reckoned, records, rows, selected, source, sum, VIEWS } from './types'
 export type {
-  Access, Amount, AnySource, Calc, Compared, Condition, Context, Doc, FieldWhere, FigureReading, Fields, Filter, Format, Formula, From, Kind,
+  Access, Amount, AnySource, Calc, Compare, Compared, Condition, Context, Doc, Every, FieldWhere, FigureReading, Fields, Filter, Format, Formula, From, Kind,
   Label, List, ListReading, Measure, MeasureSpec, More, Narrowing, Numbers, Paths, Period, Point, RawWhere, ReadChartOptions, ReadFigureOptions,
   ReadListOptions, Reading, Reckoned, Row, Selected, Selection, Sort, Source, Test, Tone, Vars, View, Viewer, WhereOf,
 } from './types'

@@ -1,12 +1,12 @@
 import type { Access, CollectionSlug, FlattenedField, Where } from 'payload'
 import { dateProblems, figureProblems, measureAt, measureProblems, seriesProblems, Misconfigured, nameProblems, noSource, timedOut, Unavailable, isDate, whereProblems, type Problem } from './check'
 import { accessTo, readable, sourceCalled } from './options'
-import { after } from './time'
-import { months, timed as atMoments } from './when'
+import { after, weekOf } from './time'
+import { momentAt, months, timed as atMoments } from './when'
 import { fieldsIn, found as located } from './formula'
 import { once } from './memo'
 import { countOf, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
-import { amountOf, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
+import { amountOf, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
 
 // What a widget shows, read out of a source: a figure, a short list, or bars over time or by group.
 // The same three serve the dashboard and any other page, which may pass a scope: one project, one client.
@@ -36,7 +36,7 @@ type Measured = string | Reckoned
 export interface FigurePick extends Pick, Elevated {
   measure?: Measured
   /** Also read for the period before this one, which is as long and ends where this one starts. */
-  compare?: 'previous'
+  compare?: Compare
   /** What the figure is set against, in what the measure counts. */
   goal?: number
   /**
@@ -53,6 +53,8 @@ export interface ChartPick extends Pick, Elevated {
   /** One measure, or several to set side by side: each is then a series. */
   measure?: Measured | Measured[]
   by?: string
+  /** Over time, what a bar stands for: a day up to two months and a month beyond where it is left out. */
+  every?: Every
   /** One of the source's groups to tell every bar apart by: each of the first few of its values is then a series. */
   series?: string
 }
@@ -79,16 +81,29 @@ const span = (context: Context, pick: Pick): { start: string | null; end: string
   if (pick.period === 'today') return { start: today, end: today }
   if (pick.period === 'past') return { start: null, end: after(today, -1) }
   if (pick.period === 'upcoming') return { start: today, end: null }
-  if (pick.period === 'month') return { start: `${today.slice(0, 7)}-01`, end: null }
+  const month = `${today.slice(0, 7)}-01`
+  if (pick.period === 'week') return { start: weekOf(today, context.weekStartsOn), end: null }
+  if (pick.period === 'month') return { start: month, end: null }
+  if (pick.period === 'quarter') return { start: months(month, -((Number(today.slice(5, 7)) - 1) % 3)), end: null }
   if (pick.period === 'year') return { start: `${today.slice(0, 4)}-01-01`, end: null }
-  // thirty days, today the last of them
+  // the whole of the one before this one
+  if (pick.period === 'lastMonth') return { start: months(month, -1), end: after(month, -1) }
+  if (pick.period === 'lastYear') return { start: `${Number(today.slice(0, 4)) - 1}-01-01`, end: `${Number(today.slice(0, 4)) - 1}-12-31` }
+  // so many days, today the last of them
+  if (pick.period === 'last7') return { start: after(today, -6), end: null }
   if (pick.period === 'last30') return { start: after(today, -29), end: null }
+  if (pick.period === 'last90') return { start: after(today, -89), end: null }
   if (pick.period === 'last12') {
     const [year, month] = today.split('-').map(Number)
     return { start: new Date(Date.UTC(year, month - 12, 1)).toISOString().slice(0, 10), end: null }
   }
-  if (pick.period === 'custom') {
-    const day = (value: unknown) => (typeof value === 'string' && DAY.test(value) ? context.date(value.length > 10 ? value : `${value}T12:00:00Z`) : null)
+  // between two days, each a date or a moment by name; said without a period, they are the period
+  if (pick.period === 'custom' || (!pick.period && (pick.from || pick.to))) {
+    const day = (value: unknown) => {
+      const moment = momentAt(context, value)
+      if (moment) return context.date(moment)
+      return typeof value === 'string' && DAY.test(value) ? context.date(value.length > 10 ? value : `${value}T12:00:00Z`) : null
+    }
     return { start: day(pick.from), end: day(pick.to) }
   }
   return { start: null, end: null }
@@ -241,11 +256,17 @@ export const titleOf = (context: Context, pick: Omit<FigurePick, 'measure'> & Li
  * which ends on its 28th. That is meant: a span as long would start in January, or run into this month, and
  * "on last month" would then not be last month.
  */
-const before = (context: Context, pick: Pick): { from: string; to: string } | undefined => {
+const before = (context: Context, pick: Pick & { compare?: Compare }): { from: string; to: string } | undefined => {
   const { start, end } = span(context, pick)
   if (!start) return undefined
   const last = end ?? context.today
-  const back = pick.period === 'month' ? 1 : pick.period === 'year' || pick.period === 'last12' ? 12 : 0
+  // the same days a year before, whatever the period
+  if (pick.compare === 'year') return { from: months(start, -12), to: months(last, -12) }
+  // a whole month or year is set against the whole of the one before, however long that was
+  if (pick.period === 'lastMonth') return { from: months(start, -1), to: after(start, -1) }
+  if (pick.period === 'lastYear') return { from: months(start, -12), to: after(start, -1) }
+  if (pick.period === 'week') return { from: after(start, -7), to: after(last, -7) }
+  const back = pick.period === 'month' ? 1 : pick.period === 'quarter' ? 3 : pick.period === 'year' || pick.period === 'last12' ? 12 : 0
   if (back) return { from: months(start, -back), to: months(last, -back) }
   const days = Math.round((Date.parse(last) - Date.parse(start)) / 86400000) + 1
   return { from: after(start, -days), to: after(start, -1) }
@@ -326,7 +347,9 @@ const figureOf = async (asked: Context, pick: FigurePick): Promise<Reading & Mor
     more.trend = now > amount ? 'up' : now < amount ? 'down' : 'flat'
     vars.previous = then.value
     vars.change = changed(context, now, amount)
-    usual.push(vars.change ? context.t('{change} on the period before', vars) : context.t('Nothing in the period before'))
+    usual.push(pick.compare === 'year'
+      ? vars.change ? context.t('{change} on the year before', vars) : context.t('Nothing in the year before')
+      : vars.change ? context.t('{change} on the period before', vars) : context.t('Nothing in the period before'))
   }
   if (goal && now !== undefined) {
     more.goal = { value: written(goal), amount: goal, share: Math.max(0, now / goal) }
@@ -386,6 +409,9 @@ const called = async (context: Context, source: AnySource, field: string, keys: 
 }
 
 const MOST = 8
+const EVERY: readonly Every[] = ['day', 'week', 'month']
+/** As many bars as a chart over time draws: a day for each of a year, and no more. */
+const BARS = 370
 /** As many series as a chart tells apart: what is left over is one more. */
 const SERIES = 5
 
@@ -417,23 +443,24 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
 
   // the bars there are, and which of them a record belongs to. `keys` of none is whatever no other bar has.
   let slots: { label: string; keys?: string[]; href?: string }[] = []
-  let daily = false
+  let every: Every = 'month'
   if (!by) {
     const { start: from, end } = span(context, timed)
     const start = from as string
     const last = end && end < context.today ? end : end ?? context.today
-    // by day up to two months, by month beyond
-    daily = (new Date(last).getTime() - new Date(start).getTime()) / 86400000 <= 62
-    // every month or day in the period has its bar, also the empty ones
-    for (let at = new Date(`${daily ? start : `${start.slice(0, 7)}-01`}T00:00:00Z`); at.toISOString().slice(0, 10) <= last;) {
-      const key = at.toISOString().slice(0, daily ? 10 : 7)
-      slots.push({ label: daily ? context.day(key) : context.month(key), keys: [key] })
-      if (daily) at.setUTCDate(at.getUTCDate() + 1)
-      else at.setUTCMonth(at.getUTCMonth() + 1)
+    // by day up to two months, by month beyond, unless it says what a bar is
+    every = EVERY.includes(pick.every as Every) ? pick.every as Every : (new Date(last).getTime() - new Date(start).getTime()) / 86400000 <= 62 ? 'day' : 'month'
+    const first = every === 'day' ? start : every === 'week' ? weekOf(start, context.weekStartsOn) : `${start.slice(0, 7)}-01`
+    // every month, week or day in the period has its bar, also the empty ones; no more of them than can be drawn
+    for (let at = new Date(`${first}T00:00:00Z`); at.toISOString().slice(0, 10) <= last && slots.length < BARS;) {
+      const key = at.toISOString().slice(0, every === 'month' ? 7 : 10)
+      slots.push({ label: every === 'month' ? context.month(key) : context.day(key), keys: [key] })
+      if (every === 'month') at.setUTCMonth(at.getUTCMonth() + 1)
+      else at.setUTCDate(at.getUTCDate() + (every === 'week' ? 7 : 1))
     }
   }
   // what the records are told apart by: first what a bar stands for, then what a series does
-  const dims: Dim[] = [by ? { field: by } : { date, daily }, ...(apart ? [{ field: apart }] : [])]
+  const dims: Dim[] = [by ? { field: by } : { date, every, weekStartsOn: context.weekStartsOn }, ...(apart ? [{ field: apart }] : [])]
 
   // money is drawn in one currency; what is in another is said, not added
   const main = context.currency.toUpperCase()

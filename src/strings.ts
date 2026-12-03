@@ -20,20 +20,22 @@ export const STRINGS = [
   'What about them', 'Leave empty for how many there are.',
   'Worked out as', 'Added up', 'On average', 'The lowest', 'The highest',
   'Which list', 'How many rows', 'What is drawn', 'Split by', 'Over time',
+  'A bar for each', 'Day', 'Week', 'Month', 'Only over time. Leave empty for a day up to two months, a month beyond.',
   'Drawn as', 'A number', 'Progress towards a goal', 'A number over a line', 'Rows', 'Bars', 'Columns', 'A line',
-  'Compared with', 'The period before', 'Leave empty for no comparison.', 'Goal', 'What it is set against. Leave empty for none.',
+  'Compared with', 'The period before', 'The year before', 'Leave empty for no comparison.', 'Goal', 'What it is set against. Leave empty for none.',
   'Line under it', 'Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.',
   'Period', 'Going by', 'Leave empty for the usual date.',
   'From', 'Leave empty for no beginning.', 'Until', 'Leave empty for until now.',
   // periods
   'A series for each', 'Leave empty for one.',
-  'Any time', 'Today', 'Before today', 'From today on', 'This month', 'This year', 'The last 30 days', 'The last 12 months', 'Between two dates',
+  'Any time', 'Today', 'Before today', 'From today on', 'This week', 'This month', 'This quarter', 'This year', 'Last month', 'Last year',
+  'The last 7 days', 'The last 30 days', 'The last 90 days', 'The last 12 months', 'Between two dates',
   // what a collection has without declaring it
   'How many', 'Average {what}', 'Lowest {what}', 'Highest {what}', 'Created', 'Updated', 'The latest', 'Nothing here yet',
   // on a tile
   '+ New', 'Add', 'Added', 'That could not be added.', 'Nothing recorded yet', 'Nothing to show yet',
   '{count} in all', '{count} in another currency left out', 'Only the first {count} are counted',
-  '{change} on the period before', 'Nothing in the period before', '{percent} of {goal}', 'by {what}', 'Yes', 'No', 'None', 'Other',
+  '{change} on the period before', 'Nothing in the period before', '{change} on the year before', 'Nothing in the year before', '{percent} of {goal}', 'by {what}', 'Yes', 'No', 'None', 'Other',
   'Each series is drawn to its own scale',
   // a tile's tone, said to whoever does not see its colour
   'Needs attention', 'Urgent',

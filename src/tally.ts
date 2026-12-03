@@ -2,6 +2,7 @@ import { combineQueries, executeAccess, validateQueryPaths, type CollectionSlug,
 import type { Problem } from './check'
 import { at, found, pieces, valuesAt, type Compared, type Formula, type Test } from './formula'
 import { once } from './memo'
+import { weekOf } from './time'
 import { accessArgs } from './versions'
 import type { Amount, AnySource, Calc, Context, Selection } from './types'
 
@@ -38,7 +39,7 @@ export interface Cell { keys: string[]; currency: string; count: number; sum: nu
 export const REST = '\u0000rest'
 
 /** What records are told apart by: what they have in a field, or the day or the month a date of theirs falls in. */
-export type Dim = { field: string } | { date: string; daily: boolean }
+export type Dim = { field: string } | { date: string; every: 'day' | 'week' | 'month'; weekStartsOn?: number }
 
 /** The records of a selection added up, told apart by any of the ways asked for: `over(0)` by the first of them alone, `over()` by none. */
 export interface Tally {
@@ -263,7 +264,9 @@ export const valuesOf = (doc: unknown, field: string): string[] => {
 const keysOf = (context: Context, dim: Dim, doc: unknown, path = 'field' in dim ? dim.field : dim.date) => {
   if ('field' in dim) return valuesOf(doc, path)
   const value = at(doc, path)
-  return [typeof value === 'string' ? context.date(value).slice(0, dim.daily ? 10 : 7) : '']
+  if (typeof value !== 'string') return ['']
+  const day = context.date(value)
+  return [dim.every === 'month' ? day.slice(0, 7) : dim.every === 'week' ? weekOf(day, dim.weekStartsOn) : day]
 }
 
 /** Every way of taking one of each. */
@@ -462,7 +465,12 @@ const inDatabase = async <D>(context: Context, from: AnySource, selection: Selec
   const keyOf = (index: number, within: Loose) => {
     const dim = dims[index]
     const column = columns[index]
-    if (!('field' in dim)) return sql`to_char(${column} at time zone ${zone}, ${dim.daily ? 'YYYY-MM-DD' : 'YYYY-MM'})`
+    if (!('field' in dim)) {
+      if (dim.every !== 'week') return sql`to_char(${column} at time zone ${zone}, ${dim.every === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM'})`
+      // the database's week starts on a Monday: moved so that it starts where the widgets' does
+      const ahead = (8 - (dim.weekStartsOn ?? 1)) % 7
+      return sql`to_char(date_trunc('week', (${column} at time zone ${zone}) + make_interval(days => ${ahead})) - make_interval(days => ${ahead}), 'YYYY-MM-DD')`
+    }
     const most = keep[index]
     if (most === undefined) return column
     const named = Array.isArray(most) ? most.filter(Boolean) : []

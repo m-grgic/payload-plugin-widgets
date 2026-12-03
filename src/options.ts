@@ -4,7 +4,7 @@ import { sourcesOf } from './discover'
 import { once } from './memo'
 import { accessArgs } from './versions'
 import type { Dictionary, Plurals } from './strings'
-import type { AnySource, Doc, Fields, Format, Label, Narrowing, Numbers, Paths, Period, Reckoned, Source, Vars, View, VIEWS } from './types'
+import type { AnySource, Compare, Doc, Every, Fields, Format, Label, Narrowing, Numbers, Paths, Period, Reckoned, Source, Vars, View, VIEWS } from './types'
 
 // What the plugin is given by the project that uses it: the sources, the widgets made of them, and how things are
 // said. Everything has a default: without any of it, every collection is a source as its fields describe it.
@@ -70,7 +70,10 @@ interface Narrowed<S extends CollectionSlug, F extends string> {
   period?: Period
   /** The date the period goes by, by its path as a source's `date` is: the source's own where it is left out. */
   date?: Paths<Doc<NoInfer<S>>, string>
-  /** For the period between two dates: the first and the last day, as YYYY-MM-DD. Either may be left out. */
+  /**
+   * The period between two days, the first and the last: each a date (YYYY-MM-DD) or a moment by name, which moves
+   * with the day (`from: 'startOfMonth-2m', to: 'yesterday'`). Either may be left out, and `period` need not be said.
+   */
   from?: string
   to?: string
 }
@@ -93,7 +96,7 @@ export interface SourceWidget extends Kept, Slots {
   overrideAccess?: boolean
   /** Of a figure's `fields`, those whoever has it may set where it reads with the server's access (see `trusted` on a figure). */
   trusted?: string[]
-  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; by?: string; series?: string; as?: string; compare?: 'previous'; goal?: number; note?: string }
+  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; by?: string; series?: string; every?: Every; as?: string; compare?: Compare; goal?: number; note?: string }
 }
 
 /** A widget drawn by a component of the project's own: made with `widget`. */
@@ -120,8 +123,11 @@ export type FigureOptions<S extends CollectionSlug = Loose, F extends string = s
    * of the collection, or a measure that adds one up, as `sum`, `avg`, `min` or `max` (`{ avg: 'total' }`).
    */
   measure?: M | Reckoned<M | Numbers<S>, Fields<S>>
-  /** Also read for the period before, which is as long: the line under the figure then says how much more or less it is. Needs a period. */
-  compare?: 'previous'
+  /**
+   * Also read for the period before, which is as long (`'previous'`), or for the same days a year before (`'year'`):
+   * the line under the figure then says how much more or less it is. Needs a period.
+   */
+  compare?: Compare
   /**
    * What the line under the figure says, in place of the usual: `'{left} to go'`. It can use `{value}`, `{note}`
    * (what it would have said), with `compare` `{previous}` and `{change}`, and with a goal `{goal}`, `{percent}` and `{left}`.
@@ -182,6 +188,8 @@ export type ChartOptions<S extends CollectionSlug = Loose, F extends string = st
   /** One measure, or several to set side by side: `['revenue', 'costs']`. Each is then a series. */
   measure?: M | Reckoned<M | Numbers<S>, Fields<S>> | (M | Reckoned<M | Numbers<S>, Fields<S>>)[]
   by?: G | 'time'
+  /** Over time, what a bar stands for: `'day'`, `'week'` or `'month'`. A day up to two months and a month beyond where it is left out. */
+  every?: Every
   /** Another of the source's groups to tell every bar apart by: `by: 'time', series: 'status'`. Each of the first few of its values is then a series. */
   series?: G
   /** Bars one to a row, columns side by side, or a line: `'columns'`. */

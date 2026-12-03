@@ -36,5 +36,8 @@ export const startOf = (zone: string, date: string) => {
   return new Date(on.length ? Math.min(...on) : first).toISOString()
 }
 
+/** The day the week of a day starts on: `startsOn` is 0 for Sunday to 6 for Saturday. */
+export const weekOf = (date: string, startsOn = 1) => after(date, -((new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay() - startsOn + 7) % 7))
+
 /** The day so many days after another, or before it where the number is negative. */
 export const after = (date: string, days: number) => new Date(Date.parse(`${date.slice(0, 10)}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10)

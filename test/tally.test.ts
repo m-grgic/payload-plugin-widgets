@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import type { Config, PayloadRequest } from 'payload'
 import { contextFor } from '../src/context'
 import { widgetsPlugin } from '../src/index'
-import { readFigure } from '../src/read'
+import { readChart, readFigure } from '../src/read'
+import { weekOf } from '../src/time'
 import { counted, fetched, forgotten, made, MANY, tallied, type Cell } from '../src/tally'
 import { amountOf, Selection, type AnySource, type Context } from '../src/types'
 
@@ -45,7 +46,7 @@ const by = (cells: Cell[]) => Object.fromEntries(cells.map(one => [[...one.keys,
 
 test('records are told apart by what they have in a field, by the day in the zone, and by their currency', async () => {
   const { context } = reading()
-  const { over, cut } = await tallied(context, source, new Selection(), amountOf('total', 'money', 'sum', 'currency'), [{ field: 'status' }, { date: 'placedAt', daily: false }, { field: 'tags' }])
+  const { over, cut } = await tallied(context, source, new Selection(), amountOf('total', 'money', 'sum', 'currency'), [{ field: 'status' }, { date: 'placedAt', every: 'month' }, { field: 'tags' }])
   assert.equal(cut, false)
   // one that says no currency is in the one the widgets were given, and one without the number counts as nought
   assert.deepEqual(by(over()), { EUR: [2, 40, 10, 30], USD: [1, 0, 0, 0] })
@@ -203,4 +204,39 @@ test('the last 30 days are thirty, today the last of them', async () => {
   const { req, asked } = await shop()
   await readFigure({ ...contextFor(req), today: '2026-11-22' }, { source: 'orders', period: 'last30' })
   assert.match(JSON.stringify(asked.at(-1)?.where), /"greater_than_equal":"2026-10-24T00:00:00.000Z"/)
+})
+
+test('a period by name starts and ends where its name says', async () => {
+  const { req, asked } = await shop()
+  // a Sunday
+  const context = { ...contextFor(req), today: '2026-11-22' }
+  const asks = async (pick: Record<string, unknown>) => {
+    const from = asked.length
+    await readFigure(context, { source: 'orders', ...pick })
+    return asked.slice(from).map(args => JSON.stringify(args.where).match(/\d{4}-\d{2}-\d{2}(?=T)/g) ?? [])
+  }
+  assert.deepEqual(await asks({ period: 'week' }), [['2026-11-16']])
+  assert.deepEqual(await asks({ period: 'quarter' }), [['2026-10-01']])
+  // seven days, today the last: on a Sunday that is this week, which was read just now and is not read again
+  assert.deepEqual(await asks({ period: 'last7' }), [])
+  assert.deepEqual(await asks({ period: 'last90' }), [['2026-08-25']])
+  // the last day counts whole: it ends as the day after starts
+  assert.deepEqual(await asks({ period: 'lastMonth' }), [['2026-10-01', '2026-11-01']])
+  assert.deepEqual(await asks({ period: 'lastYear' }), [['2025-01-01', '2026-01-01']])
+  // between two moments by name, with no period said
+  assert.deepEqual(await asks({ from: 'startOfMonth-2m', to: 'yesterday' }), [['2026-09-01', '2026-11-22']])
+  // set against the whole month before that, and against the same days a year before
+  assert.deepEqual((await asks({ period: 'lastMonth', compare: 'previous' })).sort()[0], ['2026-09-01', '2026-10-01'])
+  assert.deepEqual((await asks({ period: 'week', compare: 'previous' })).sort()[0], ['2026-11-09', '2026-11-16'])
+  assert.deepEqual((await asks({ period: 'month', compare: 'year' })).sort()[0], ['2025-11-01', '2025-11-23'])
+})
+
+test('a chart over time has a bar for each week where it is asked for one', async () => {
+  const { req } = await shop()
+  const chart = await readChart({ ...contextFor(req), today: '2026-11-22' }, { source: 'orders', by: 'time', period: 'custom', from: '2026-10-27', to: '2026-11-22', every: 'week' })
+  // four weeks from the Monday the first of them starts on; both of the north's were made in the first
+  assert.deepEqual(chart.bars.map(bar => bar.amount), [2, 0, 0, 0])
+  assert.equal(weekOf('2026-11-22'), '2026-11-16')
+  assert.equal(weekOf('2026-11-22', 0), '2026-11-22')
+  assert.equal(weekOf('2026-11-21', 6), '2026-11-21')
 })
