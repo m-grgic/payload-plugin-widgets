@@ -1,4 +1,5 @@
-import type { Access, CollectionSlug, Config, Field, Payload, PayloadRequest, Where } from 'payload'
+import type { Access, CollectionSlug, Config, Field, Payload, PayloadRequest, Where, WidgetWidth } from 'payload'
+import type { Layout } from './layout'
 import { sourcesOf } from './discover'
 import { once } from './memo'
 import { accessArgs } from './versions'
@@ -22,6 +23,11 @@ interface Common {
   access?: Access
   /** Who starts with it on their dashboard, where that is fewer than it is for: `false` for nobody, it is then only there to be added. */
   home?: Home
+  /**
+   * How wide it starts out on a dashboard: `'x-small'`, `'small'`, `'medium'`, `'large'`, `'x-large'` or `'full'`.
+   * A figure is `'x-small'` where it is left out, a list or a chart half the row, or all of it where it is the only one.
+   */
+  width?: WidgetWidth
 }
 
 /** Whether somebody starts with a widget on their dashboard: asked as an access is, and anything but a no is a yes. */
@@ -74,6 +80,7 @@ interface Kept {
   label: Label
   access?: Access
   home?: Home
+  width?: WidgetWidth
   data?: Record<string, unknown>
   fields?: Field[]
 }
@@ -99,9 +106,9 @@ export interface OwnWidget extends Kept {
 /** A ready-made widget as the plugin keeps it. */
 export type Widget = SourceWidget | OwnWidget
 
-const made = (kind: SourceWidget['kind'], slug: string, source: AnySource | string, { label, access, overrideAccess, trusted, home, data, fields, action, after, ...show }: Common & Loose): Widget => ({
+const made = (kind: SourceWidget['kind'], slug: string, source: AnySource | string, { label, access, overrideAccess, trusted, home, width, data, fields, action, after, ...show }: Common & Loose): Widget => ({
   slug, label, kind, source, show,
-  ...(access ? { access } : {}), ...(overrideAccess ? { overrideAccess: true } : {}), ...(Array.isArray(trusted) ? { trusted } : {}), ...(home !== undefined ? { home } : {}), ...(data ? { data } : {}), ...(fields ? { fields } : {}),
+  ...(access ? { access } : {}), ...(overrideAccess ? { overrideAccess: true } : {}), ...(Array.isArray(trusted) ? { trusted } : {}), ...(home !== undefined ? { home } : {}), ...(width ? { width } : {}), ...(data ? { data } : {}), ...(fields ? { fields } : {}),
   ...(action ? { action } : {}), ...(after ? { after } : {}),
 })
 
@@ -194,7 +201,7 @@ export const chart: {
  *
  *   widget('shortcuts', { label: 'Shortcuts', Component: 'src/components/Shortcuts.tsx#Shortcuts' })
  */
-export const widget = (slug: string, { label, access, home, Component, size = 'wide', fields, data }: Common & {
+export const widget = (slug: string, { label, access, home, width, Component, size = 'wide', fields, data }: Common & {
   Component: string
   /** As small as a figure, or as wide as a list. */
   size?: 'tile' | 'wide'
@@ -203,7 +210,7 @@ export const widget = (slug: string, { label, access, home, Component, size = 'w
   data?: Record<string, unknown>
 }): Widget => ({
   slug, label, kind: 'own', Component, size,
-  ...(access ? { access } : {}), ...(home !== undefined ? { home } : {}), ...(data ? { data } : {}), ...(fields ? { fields } : {}),
+  ...(access ? { access } : {}), ...(home !== undefined ? { home } : {}), ...(width ? { width } : {}), ...(data ? { data } : {}), ...(fields ? { fields } : {}),
 })
 
 /** The sources as they are given: a collection by its slug may be left out with `false`, but only a collection can. */
@@ -228,6 +235,12 @@ export interface Options<G extends Sources = Sources> {
   strict?: boolean
   /** The ready-made widgets, in the order they are laid out: `figure(…)`, `list(…)`, `chart(…)`, and `widget(…)` for one of your own. */
   widgets?: Widget[]
+  /**
+   * How the dashboard somebody starts with is laid out: `{ collections: false }` leaves out Payload's cards of every
+   * collection, `{ order: 'given' }` keeps the order of `widgets`, and `arrange` has the last word. Each widget says
+   * its own `width`. An `admin.dashboard.defaultLayout` of the project's own is used instead of all of it.
+   */
+  layout?: Layout
   /**
    * Ways of your own to draw a widget, by the name a widget asks for one with (`as: 'donut'`); whoever sets one up
    * in its drawer is offered them under "Drawn as".
@@ -320,6 +333,7 @@ export interface Settings {
   sources: Record<string, AnySource>
   widgets: Widget[]
   views: Record<string, View>
+  layout: Layout
   words: (req: PayloadRequest) => Words
   /** What a widget, a field or a choice is called in each of the admin's languages. */
   label: (english: Label) => Label
@@ -352,6 +366,7 @@ export const settled = (options: Options, config: Config): Settings => {
     sources: sourcesOf(options.sources, config, options.discover !== false),
     widgets: options.widgets ?? [],
     views: options.views ?? {},
+    layout: options.layout ?? {},
     words: req => {
       const language = req.i18n?.language || 'en'
       return {

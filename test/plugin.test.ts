@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Config, Field } from 'payload'
-import { chart, figure, list, source, widgetsPlugin } from '../src/index'
+import { chart, figure, list, source, widget, widgetsPlugin, type Layout } from '../src/index'
 
 const config = () => ({
   collections: [
@@ -85,4 +85,25 @@ test('where the database does not add up for the widgets, that is said once as P
   assert.equal(mongo.info.length, 1)
   assert.match(String(mongo.info[0]), /mongoose.*at most 5000/)
   assert.deepEqual(await start('postgres'), { info: [], warn: [], error: [] })
+})
+
+test('the starting dashboard is laid out as the widgets and the layout say', async () => {
+  const req = { user: { id: 1 }, payload: { collections: { posts: { config: { access: { read: () => true } } } } } } as never
+  const widgets = [
+    list('latest', 'posts', { label: 'Latest' }),
+    figure('all-posts', 'posts', { label: 'Posts', width: 'small' }),
+    widget('shortcuts', { label: 'Shortcuts', Component: 'src/Shortcuts.tsx#Shortcuts', width: 'full' }),
+  ]
+  const laid = async (layout?: Layout) => {
+    const built = await widgetsPlugin({ widgets, ...(layout ? { layout } : {}) })(config())
+    const instances = await (dashboard(built).defaultLayout as (args: { req: never }) => Promise<{ widgetSlug: string; width: string }[]>)({ req })
+    return instances.map(({ widgetSlug, width }) => `${widgetSlug}:${width}`)
+  }
+  // figures first, the one list without a width of its own takes the row, and Payload's cards close it
+  assert.deepEqual(await laid(), ['all-posts:small', 'latest:full', 'shortcuts:full', 'collections:full'])
+  assert.deepEqual(await laid({ order: 'given', collections: false }), ['latest:full', 'all-posts:small', 'shortcuts:full'])
+  assert.deepEqual(await laid({ arrange: all => all.filter(({ widgetSlug }) => widgetSlug === 'latest') }), ['latest:full'])
+  // a figure given more than a figure's widest can be dragged that far
+  const built = await widgetsPlugin({ widgets: [figure('wide', 'posts', { label: 'Posts', width: 'full' })] })(config())
+  assert.equal((dashboard(built).widgets[0] as unknown as { maxWidth: string }).maxWidth, 'full')
 })

@@ -43,6 +43,7 @@ widgetsPlugin({
   discover,      // false: only the declared sources
   strict,        // true; false has a field that is not there only logged as Payload starts
   widgets,       // figure(…), list(…), chart(…), widget(…)
+  layout,        // { collections: true, order: 'figures', arrange }: the dashboard somebody starts with
   views,         // { [name]: { kind: 'figure' | 'list' | 'chart', label, Component } }
   userWidgets,   // { kinds, sources, access } or false: what the drawer offers, and to whom
   i18n,          // { translations, plurals, translate, plural, locale }
@@ -62,13 +63,38 @@ widgetsPlugin({
 | `discover` | `false` to have only the sources that are declared. | [Sources](./sources-and-measures.md#what-is-found-by-itself) |
 | `strict` | Whether a widget or a source set up with a field that is not there stops the config. `true` where it is left out. | [Errors](./errors.md#strict) |
 | `widgets` | The dashboard everybody starts with. | [Below](#ready-made-widgets), [charts](./charts.md) |
+| `layout` | How the starting dashboard is laid out. | [Below](#the-starting-layout) |
 | `views` | Ways of your own to draw a widget. | [Advanced](./advanced.md#a-view) |
 | `userWidgets` | Which widgets anybody may set up in the drawer. | [User widgets and access](./user-widgets-and-access.md#which-widgets-the-drawer-offers) |
 | `i18n`, `timeZone`, `weekStartsOn`, `currency`, `format` | How things are said. | [Below](#languages-time-and-numbers) |
 | `sums`, `cache`, `limits` | What is asked of the database. | [Limits and performance](./limits-and-performance.md) |
 
-An `admin.dashboard.defaultLayout` of the project's own is left as it is; the ready-made widgets are then there to
-be added. A widget of `admin.dashboard.widgets` keeps its slug: a ready-made one may not take it.
+A widget of `admin.dashboard.widgets` keeps its slug: a ready-made one may not take it.
+
+## The starting layout
+
+Without anything said, figures come first as small tiles, then lists and charts at half the row (one alone takes
+all of it), then Payload's cards of every collection. To change that:
+
+```ts
+widgetsPlugin({
+  widgets: [
+    figure('unpaid', invoices, { label: 'Unpaid invoices', measure: 'total', width: 'small' }),
+    chart('by-month', invoices, { label: 'Invoiced by month', by: 'time', width: 'full' }),
+  ],
+  layout: { collections: false, order: 'given' },
+})
+```
+
+| | Where it is left out | |
+| --- | --- | --- |
+| `width` on a widget | `'x-small'` for a figure, `'medium'` or `'full'` for the rest | `'x-small'`, `'small'`, `'medium'`, `'large'`, `'x-large'` or `'full'`. |
+| `layout.collections` | `true` | `false` leaves out Payload's cards of every collection. |
+| `layout.order` | `'figures'` | `'given'` keeps the order of `widgets`, with no figures-first sorting. |
+| `layout.arrange` | | `(laid, { req }) => laid`: the last word on what somebody starts with. |
+
+An `admin.dashboard.defaultLayout` of the project's own is used instead of all of this; the ready-made widgets are
+then there to be added.
 
 ## Ready-made widgets
 

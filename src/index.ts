@@ -1,9 +1,10 @@
-import type { CollectionConfig, CollectionSlug, Config, PayloadRequest, Plugin, Widget, WidgetInstance } from 'payload'
+import type { CollectionConfig, CollectionSlug, Config, Plugin, Widget } from 'payload'
 import { elevatedProblems, fieldProblems, fieldsInConfig, figureProblems, inWords, Misconfigured, misspelt, nameProblems, noSource, seriesProblems, slugProblems, stamped, viewProblems, type Problem } from './check'
-import { component, said, setUp, sized } from './fields'
+import { component, said, setUp } from './fields'
+import { bounds, layoutFor } from './layout'
 import { forgotten, MANY } from './tally'
 import { offered } from './users'
-import { KEY, settled, sourceCalled, startsWith, type Options, type Settings, type Sources } from './options'
+import { KEY, settled, sourceCalled, type Options, type Settings, type Sources } from './options'
 
 // Dashboard widgets that read from the collections. Without anything declared, every collection is a source as its
 // fields describe it: how many, a sum for each number, a group for each select and relationship, the latest. Anybody
@@ -56,6 +57,7 @@ import { KEY, settled, sourceCalled, startsWith, type Options, type Settings, ty
 export { chart, figure, list, widget } from './options'
 export type { Action, ChartOptions, FigureOptions, Home, ListOptions, Options, Sources, Widget as WidgetDefinition } from './options'
 export type { CollectionHint, FieldHint } from './discover'
+export type { Layout } from './layout'
 export type { Moment } from './when'
 export { PLURALS, STRINGS, type Dictionary, type Plurals, type WidgetString } from './strings'
 export type { Problem, ProblemCode } from './check'
@@ -67,24 +69,6 @@ export type {
   Label, List, ListReading, Measure, MeasureSpec, More, Narrowing, Numbers, Paths, Period, Point, RawWhere, ReadChartOptions, ReadFigureOptions,
   ReadListOptions, Reading, Reckoned, Row, Selected, Selection, Sort, Source, Test, Tone, Vars, View, Viewer, WhereOf,
 } from './types'
-
-/**
- * The dashboard somebody starts with, and what "Reset layout" goes back to: the ready-made widgets that are for
- * them, figures first. Everybody can then rearrange their own.
- */
-const layoutFor = async (settings: Settings, req: PayloadRequest): Promise<WidgetInstance[]> => {
-  const mine = (await Promise.all(settings.widgets.map(async widget =>
-    (await startsWith(settings, req, widget) ? [widget] : [])))).flat()
-  const small = (widget: Settings['widgets'][number]) => (widget.kind === 'own' ? widget.size === 'tile' : widget.kind === 'figure')
-  const wide = mine.filter(widget => !small(widget))
-  return [
-    ...mine.filter(small).map(widget => ({ widgetSlug: widget.slug, width: 'x-small', ...(widget.data ? { data: widget.data } : {}) })),
-    // one list takes the row, two share it
-    ...wide.map(widget => ({ widgetSlug: widget.slug, width: wide.length === 1 ? 'full' : 'medium' })),
-    { widgetSlug: 'collections', width: 'full' },
-    // the slugs are checked against the generated types, which are made from this very list
-  ] as WidgetInstance[]
-}
 
 const listed = (found: [string, Problem][]) => found.map(([slug, problem]) => `  - "${slug}"${problem.path ? ` at ${problem.path}` : ''}: ${inWords(problem)}`).join('\n')
 
@@ -142,7 +126,7 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
     label: settings.label(widget.label),
     // one component for all that read a source: it is told which one it stands for
     Component: widget.kind === 'own' ? widget.Component : component('ReadyWidget'),
-    ...sized(widget.kind === 'own' ? (widget.size === 'tile' ? 'figure' : 'list') : widget.kind),
+    ...bounds(widget),
     ...(widget.fields ? { fields: said(widget.fields, settings.label) } : {}),
   }))
 
