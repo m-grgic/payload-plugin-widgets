@@ -67,6 +67,8 @@ Their names stay the same:
 | `.widgets-donut` | with `__slice`, `__parts`, `__share` |
 | `.widgets-range` | the choice of period above the dashboard, with `__period` and `__day` |
 | `.widgets-share` | with `__button` and `__said`, under a widget of whoever may share it |
+| `.widgets-presets` | the ready choices in a widget's drawer, with `__heading` and `__one` (`aria-pressed` on the one the fields are set to) |
+| `.widgets-preview` | the widget as it stands, at the top of its drawer, with `__heading`, `__tile` and `__note`; `data-widget` says which kind |
 | `.widgets-table` | a list as a table; `.widgets-tools` with `__item`, the buttons in a head |
 | `.widgets-scale` | with `__tick`: what the top of columns or a line comes to, and nought |
 | `.widgets-tip` | with `__label`, `__value`, `__mark`: what a column or a point comes to, on the pointer and on focus |

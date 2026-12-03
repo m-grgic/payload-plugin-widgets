@@ -142,6 +142,7 @@ A figure and a chart also take:
 | `measure` | a measure by name, a number field, or `{ sum \| avg \| min \| max: field or formula, format?, currency? }` | how many there are | What the figure is. | [Figures](./configuration.md#figures) |
 | `compare` | `'previous' \| 'year'` | | Also read for the period before, or for the same days a year before. Needs a period that has a beginning. | [Figures](./configuration.md#figures) |
 | `goal` | `number` | | What it is set against, in what the measure counts. | [Figures](./configuration.md#figures) |
+| `tone` | `{ warn?, bad? }`, each `{ above: n }` or `{ below: n }` | what its filter says | When it needs attention (`warn`) and when it is urgent (`bad`), by its number. The number itself counts; urgent has the last word. | [Figures](./configuration.md#figures) |
 | `as` | `'number' \| 'progress' \| 'sparkline'`, or a view of your own | `'number'` | How it is drawn. `'progress'` does not compile without a `goal`. | [How a widget is drawn](#how-a-widget-is-drawn) |
 | `note` | `string` | the usual line | The line under the number. It can use `{value}`, `{note}`, with `compare` `{previous}` and `{change}`, with a goal `{goal}`, `{percent}` and `{left}`. | [Figures](./configuration.md#figures) |
 | `fields` | Payload's `Field[]` | | Settings of its own in its drawer. A measure reads them from `context.data`. | [Figures](./configuration.md#figures) |
@@ -168,6 +169,7 @@ A list has no period and no `overrideAccess`.
 | `by` | `'time'` or one of the source's groups | | Over time, or split by a field. | [Charts](./charts.md) |
 | `every` | `'day' \| 'week' \| 'month'` | a day up to two months, a month beyond | Over time, what a bar stands for. | [Charts](./charts.md) |
 | `series` | another of the source's groups | | A series for each of what is in another field: the five there is most of, and the rest as "Other". Not together with several measures. | [Several series](./charts.md#several-series) |
+| `currency` | `'USD'` | the project's, or the one most records are in | The currency a chart of money is drawn in. | [Money](./charts.md#money) |
 | `as` | `'bars' \| 'columns' \| 'line' \| 'area' \| 'donut' \| 'share'`, or a view of your own | `'bars'` | How it is drawn. | [How a widget is drawn](#how-a-widget-is-drawn) |
 
 ### `widget`
@@ -372,7 +374,7 @@ const chart = await readChart(req, source, { … })
 | `scope` | all | `{ [name]: id }`: only what belongs to one of something, as the source's `scopes` call it. |
 | `access` | all | Who it is for, on top of who its source is for. |
 | `overrideAccess` | `readFigure`, `readChart` | Read with the server's access. Say who it is for with `access`. |
-| `measure`, `compare`, `goal`, `note` | `readFigure` | As of a [`figure`](#figure). |
+| `measure`, `compare`, `goal`, `note`, `tone` | `readFigure` | As of a [`figure`](#figure). |
 | `as` | `readFigure` | `'sparkline'` to have what it was over time as well, as `series`. |
 | `data` | `readFigure` | The settings a measure reads from `context.data`. |
 | `list`, `limit`, `columns`, `sort` | `readList` | As of a [`list`](#list). |

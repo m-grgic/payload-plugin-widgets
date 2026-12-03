@@ -1,7 +1,7 @@
 import type { Access, CollectionSlug, PayloadRequest } from 'payload'
 import { contextFor } from './context'
 import { readChart as chartOf, readFigure as figureOf, readList as listOf, type ChartPick, type FigurePick, type ListPick } from './read'
-import type { Compare, Doc, Every, Fields, Narrowing, Numbers, Paths, Period, Reckoned, Source } from './types'
+import type { Compare, Doc, Every, Fields, Narrowing, Numbers, Paths, Period, Reckoned, Source, Tones } from './types'
 
 // What a widget would show, without the widget: for a page, a component or an endpoint that draws it its own way.
 //
@@ -55,6 +55,8 @@ export type ReadFigureOptions<S extends CollectionSlug = Loose, F extends string
   compare?: Compare
   goal?: number
   note?: string
+  /** When it needs attention and when it is urgent: `{ warn: { above: 10 }, bad: { above: 25 } }`. */
+  tone?: Tones
   /** `'sparkline'` to have what it was over time as well, as `series`. */
   as?: string
   /** The settings a measure reads from `context.data`. */

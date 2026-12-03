@@ -591,6 +591,15 @@ export interface FigureWidget {
      */
     goal?: number | null;
     /**
+     * Leave empty for never.
+     */
+    warnAt?: number | null;
+    /**
+     * Leave empty for never.
+     */
+    badAt?: number | null;
+    toneWay?: ('above' | 'below') | null;
+    /**
      * Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.
      */
     note?: string | null;

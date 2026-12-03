@@ -4,9 +4,10 @@ import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerCompo
 import { mayUse, renamed, settingsOf } from '../options'
 import { mayShare, SHARED, sharedAs, sharedOne } from '../share'
 import { dataFor, userMay } from '../users'
-import { CALCS, worded, type Measure, type Period, type Reckoned } from '../types'
+import { CALCS, worded, type Measure, type Period, type Reckoned, type Tones } from '../types'
 import { Chart, Figure, Records } from './index'
 import { Share } from './Share'
+import { OpenOnAdd } from './Setup'
 import { Notice } from './Tiles'
 
 // What Payload draws for a dashboard widget: the ones somebody sets up themselves (a figure, a list or a chart out
@@ -43,7 +44,8 @@ const wordsOf = (req: WidgetServerProps['req']) => settingsOf(req.payload).words
 
 const unset = (req: WidgetServerProps['req'], label: string) => {
   const { t } = wordsOf(req)
-  return <Notice label={t(label)} note={t('Choose what it shows: the pencil on the widget while editing the dashboard')} kind="unset" />
+  // added while the dashboard is edited, its settings open by themselves: see OpenOnAdd
+  return <><Notice label={t(label)} note={t('Choose what it shows: the pencil on the widget while editing the dashboard')} kind="unset" /><OpenOnAdd /></>
 }
 
 /**
@@ -88,12 +90,19 @@ export const SharedWidget = async (props: WidgetServerProps) => {
     const { t } = wordsOf(req)
     return widgetData?.shared
       ? <Notice label={t('Shared widget')} note={t('This widget is no longer shared')} kind="denied" />
-      : <Notice label={t('Shared widget')} note={t('Choose what it shows: the pencil on the widget while editing the dashboard')} kind="unset" />
+      : unset(req, 'Shared widget')
   }
   const drawn = { ...props, widgetData: shared.data, shared: shared.id }
   if (shared.kind === 'records') return RecordsWidget(drawn)
   if (shared.kind === 'chart') return ChartWidget(drawn)
   return FigureWidget(drawn)
+}
+
+/** When a figure somebody set up is marked: the numbers they gave, both counted the way they chose. */
+const tones = (data: Record<string, unknown>): Tones | undefined => {
+  const at = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? (data.toneWay === 'below' ? { below: value } : { above: value }) : undefined)
+  const [warn, bad] = [at(data.warnAt), at(data.badAt)]
+  return warn || bad ? { ...(warn ? { warn } : {}), ...(bad ? { bad } : {}) } : undefined
 }
 
 export const FigureWidget = async ({ req, widgetData, shared }: Drawn) => {
@@ -106,6 +115,7 @@ export const FigureWidget = async ({ req, widgetData, shared }: Drawn) => {
       req={req} owned {...picked(data)} measure={measured(req, data)} after={await sharing(req, 'figure', 'Figure', widgetData!, shared)}
       compare={data.compare === 'previous' || data.compare === 'year' ? data.compare : undefined}
       goal={Number(data.goal) > 0 ? Number(data.goal) : undefined}
+      tone={tones(data)}
       note={typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined}
     />
   )

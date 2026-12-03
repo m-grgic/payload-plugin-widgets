@@ -329,6 +329,69 @@
       transform: rotate(360deg);
     }
   }
+  /* in the drawer of a widget somebody sets up: the ready choices of the source, and the widget as it stands */
+  .widgets-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: var(--base, 20px);
+  }
+  .widgets-presets__heading,
+  .widgets-preview__heading {
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font-size: var(--widgets-note-size, 13px);
+  }
+  .widgets-presets__heading {
+    margin-inline-end: 4px;
+  }
+  .widgets-presets__one {
+    padding: 3px 10px;
+    border: 1px solid var(--widgets-border, var(--theme-elevation-150, var(--color-border)));
+    border-radius: 999px;
+    background: var(--widgets-bg, var(--theme-elevation-50, var(--color-bg-secondary)));
+    color: var(--widgets-text, var(--theme-text, var(--color-text)));
+    font: inherit;
+    font-size: var(--widgets-note-size, 13px);
+    cursor: pointer;
+  }
+  .widgets-presets__one:hover {
+    border-color: var(--widgets-border-hover, var(--theme-elevation-400, var(--color-border-hover)));
+  }
+  .widgets-presets__one[aria-pressed='true'] {
+    border-color: var(--widgets-accent, var(--theme-success-500, var(--color-icon-success)));
+  }
+  .widgets-presets__one:focus-visible {
+    outline: var(--accessibility-outline);
+  }
+  .widgets-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: var(--base, 20px);
+  }
+  /* a figure is small enough to stay in sight while the fields under it are gone through */
+  .widgets-preview[data-widget='figure'] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block: 8px;
+    background: var(--theme-bg, Canvas);
+  }
+  .widgets-preview[data-widget='figure'] .widgets-preview__tile {
+    max-width: 340px;
+  }
+  .widgets-preview__tile[aria-busy] {
+    opacity: 0.6;
+  }
+  .widgets-preview__note {
+    margin: 0;
+    padding: var(--widgets-padding, 16px);
+    border: 1px dashed var(--widgets-border, var(--theme-elevation-150, var(--color-border)));
+    border-radius: var(--widgets-radius, var(--style-radius-m, 4px));
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font-size: var(--widgets-note-size, 13px);
+  }
   /* under a widget of whoever may share it: quiet until the tile is pointed at or the button is reached */
   .widgets-share {
     display: flex;

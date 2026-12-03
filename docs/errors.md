@@ -143,6 +143,7 @@ error comes from another copy of the plugin.
 | `series-and-measures` | A chart tells apart its measures or what is in a field, not both |
 | `series-twice` | A chart cannot be split by "{name}" twice |
 | `no-goal` | Progress is towards a goal: give it one |
+| `bad-tone` | A tone is `warn` or `bad`, each with the number it turns at: `{ above: 10 }` or `{ below: 10 }` |
 | `nothing-before` | There is nothing before this to compare it with: give it a period that has a beginning |
 | `no-comparable-figure` | "{name}" of {source} gives no number to compare or to set against a goal |
 | `duplicate-slug` | There are two widgets called "{name}": give one of them a `slug` of its own |

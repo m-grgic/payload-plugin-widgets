@@ -22,10 +22,10 @@ See [`dev/README.md`](../dev/README.md).
 `/admin/widgets` lists what the plugin made of the config, so that no name has to be guessed. Every name is
 written as it is typed, and a click picks all of it up:
 
-- the options as they were settled: `timeZone`, `weekStartsOn`, `currency`, `sums`, `cache`, `limits`, `tools`
-  and `userWidgets`;
+- the options as they were settled: `timeZone`, `weekStartsOn`, `currency`, `sums`, `cache`, `limits`, `tools`,
+  `layout.range` and `userWidgets` (with whether widgets are shared, never by whom);
 - the ready-made widgets, each with its slug, its kind, its source, its width and what it shows, and the `views`;
-- every source, declared or discovered, with its collection, its `date` and `aliases`, and the names of its
+- every source, declared or discovered, with its collection, its `date` and `aliases`, its `columns`, and the names of its
   filters, measures, lists, groups, dates and scopes.
 
 A measure also says how it is read: counted or added up by the database, or read record by record, with why

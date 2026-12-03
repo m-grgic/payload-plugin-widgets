@@ -123,7 +123,14 @@ test('the inspector tells the names of what the plugin made of the config, and n
   assert.equal(said.sums, "'database'")
   assert.equal(said.cache, '0')
   assert.equal(said.limits, '{ records: 20000, groups: 50 }')
-  assert.equal(said.userWidgets, "{ kinds: ['figure'] }")
+  assert.equal(said.userWidgets, "{ kinds: ['figure'], share: false }")
+  assert.equal(said.layout, '{ range: false }')
+  assert.equal(said.tools, '{ refresh: true, download: true }')
+  // who may share is a function: that there is one is all that is told
+  const sharing = Object.fromEntries(inspected(payload('postgres'), settled({ ...options, layout: { range: true }, userWidgets: { kinds: ['figure'], share: () => true } }, config())).options.map(([key, value]) => [key, written(value)]))
+  assert.equal(sharing.userWidgets, "{ kinds: ['figure'], share: true }")
+  assert.equal(sharing.layout, '{ range: true }')
+  assert.ok(Array.isArray(first.columns))
   // a widget's `where` is said to be there, and not what it holds
   assert.equal(written(told.widgets[0].shows.find(([key]) => key === 'where')?.[1]), '{ … }')
   assert.ok(!JSON.stringify(told).includes('42'))

@@ -6,7 +6,7 @@ import { momentAt, months, timed as atMoments } from './when'
 import { at, fieldsIn, found as located } from './formula'
 import { once } from './memo'
 import { counted, countOf, currencyOf, fetched, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
-import { amountOf, sameFormat, type Aside, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
+import { amountOf, sameFormat, toneAt, type Tones, type Aside, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
 
 // What a widget shows, read out of a source: a figure, a short list, or bars over time or by group.
 // The same three serve the dashboard and any other page, which may pass a scope: one project, one client.
@@ -39,6 +39,8 @@ export interface FigurePick extends Pick, Elevated {
   compare?: Compare
   /** What the figure is set against, in what the measure counts. */
   goal?: number
+  /** When it needs attention and when it is urgent, by what it comes to: `{ warn: { above: 10 }, bad: { above: 25 } }`. In place of what its filter would say of that. */
+  tone?: Tones
   /**
    * What the line under the figure says, in place of the usual: `'{change} on last month'`, `'{left} to go'`. It can
    * use `{value}`, `{note}` (what it would have said), with `compare` `{previous}` and `{change}`, and with a goal
@@ -357,6 +359,9 @@ const figureOf = async (asked: Context, given: FigurePick): Promise<Reading & Mo
   }
   const remark = !measure.counts ? {} : filter?.remark ? await filter.remark({ context, found, selection, source }) : filter?.note ? await aside(filter.note) : {}
   const plain: Reading & { tone: Tone } = { tone: 'calm', href: context.list(source.slug, selection.filter), ...reading, ...remark }
+  // told when it needs attention, it is that and not what its filter makes of it; a count is its own number
+  const told = toneAt(pick.tone, reading.amount ?? (measure.counts && Number.isFinite(found) ? found : undefined))
+  if (told) plain.tone = told
   // the list behind it is the collection's own: not for whoever only this figure is for
   if (!linked) delete plain.href
   if (!pick.compare && !goal && !drawn && !pick.note) return plain

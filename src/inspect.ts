@@ -1,9 +1,9 @@
-import type { CollectionSlug, FlattenedField, Payload, PayloadRequest } from 'payload'
-import { found } from './formula'
+import type { Payload, PayloadRequest } from 'payload'
 import { sourceCalled, type Settings, type Widget } from './options'
-import { MANY } from './tally'
+import { sharingOf } from './share'
+import { MANY, unsummed, type Why } from './tally'
 import { accessArgs } from './versions'
-import type { AnySource, Format, Label, Measure, Vars } from './types'
+import type { AnySource, Format, Label, Measure } from './types'
 
 // What the plugin made of the config, for the page that lists it (see ./components/Inspector): every source with the
 // names a widget picks from it, the ready-made widgets, the views and the settled options. Names and labels only:
@@ -33,28 +33,13 @@ export const mayInspect = async (settings: Settings, req: PayloadRequest, canAcc
   }
 }
 
-/** Something said with what fills it in, for the page to say in the language of whoever looks. */
-export interface Why { text: string; vars?: Vars }
+export type { Why }
 
 /**
  * How a measure comes to its number: counted, added up by the database, read record by record (with why the
  * database is not asked), or worked out by a function of its own, which nothing can be said of.
  */
 export interface Reckoning { how: 'counted' | 'database' | 'records' | 'own'; why?: Why }
-
-/** The hooks of a collection that make a find come to something else than the database holds, as ./tally has them. */
-const HOOKED = ['beforeOperation', 'beforeRead', 'afterRead', 'afterOperation'] as const
-/** What the database can add up, and what it can test in a formula's `when`. */
-const HELD = ['number', 'select', 'radio', 'checkbox', 'text', 'relationship', 'upload']
-
-/** Whether the database holds a field just as a record shows it: the same that `columnOf` in ./tally asks. */
-const held = (fields: FlattenedField[], path: string, types: string[]) => {
-  const where = found(fields, path)
-  const field = where?.field as Loose
-  if (!where || where.rows || !types.includes(field.type) || field.hasMany) return false
-  if (where.way.some((one: Loose) => one.localized || one.virtual || one.access?.read || one.hooks?.afterRead?.length)) return false
-  return !((field.type === 'relationship' || field.type === 'upload') && typeof field.relationTo !== 'string')
-}
 
 /**
  * How a measure of a source is reckoned, as ./tally decides it when the measure is read: this says the same of the
@@ -65,21 +50,9 @@ export const reckoning = (payload: Payload, settings: Pick<Settings, 'sums'>, so
   const { amount } = measure
   if (!amount) return { how: 'own' }
   if (measure.counts) return { how: 'counted' }
-  const records = (text?: string, vars?: Vars): Reckoning => ({ how: 'records', ...(text ? { why: { text, ...(vars ? { vars } : {}) } } : {}) })
-  const { plain } = amount
-  // what a function makes of a record only reading it tells
-  if (!plain) return records()
-  if (settings.sums === 'records') return records('sums is "records"')
-  if (source.draft) return records('the collection keeps drafts')
-  if ((payload.db as { name?: string } | undefined)?.name !== 'postgres') return records('the database is not Postgres')
-  const config = payload.collections?.[source.slug as CollectionSlug]?.config
-  if (!config || HOOKED.some(hook => (config.hooks as Loose)?.[hook]?.length)) return records('the collection has hooks on what is read')
-  const fields = config.flattenedFields ?? []
-  const currency = plain.currency && amount.format === 'money' ? plain.currency : undefined
-  const unheld = amount.select.filter(path => path !== currency).find(path => !held(fields, path, HELD))
-    ?? (currency && !held(fields, currency, ['text', 'select', 'radio']) ? currency : undefined)
-  if (unheld) return records('"{name}" is not a column the database holds as it is shown', { name: unheld })
-  return { how: 'database' }
+  // decided where it is read: ./tally goes by the same when it adds the measure up
+  const records = unsummed(payload, settings.sums, source, amount)
+  return records ? { how: 'records', ...records } : { how: 'database' }
 }
 
 interface Named { name: string; label?: Label }
@@ -92,6 +65,8 @@ export interface InspectedSource {
   /** What it says of itself, each as it is written in a source: `date: 'issuedAt'`, `aliases: ['bills']`. */
   says: [string, unknown][]
   filters: Named[]
+  /** The fields a list of it can be a table of, where it names them. */
+  columns: Named[]
   measures: (Named & { format?: Format; filter?: string; reckoning: Reckoning })[]
   lists: (Named & { filter?: string })[]
   groups: Named[]
@@ -140,6 +115,7 @@ const sourceOf = (payload: Payload, settings: Settings, name: string, source: An
   })),
   lists: Object.entries((source.lists ?? {}) as Record<string, { label?: Label; filter?: string }>).map(([list, { label, filter }]) => ({ name: list, label, ...(filter ? { filter } : {}) })),
   groups: named(source.groups),
+  columns: named(source.columns),
   dates: named(source.dates),
   // how one narrows it is a function: only what it is called is told
   scopes: Object.keys(source.scopes ?? {}).map(scope => ({ name: scope })),
@@ -176,9 +152,12 @@ export const inspected = (payload: Payload, settings: Settings): Inspected => ({
     ['cache', settings.store ? { seconds: settings.cache, store: UNTOLD } : settings.cache],
     ['limits', { records: settings.limits.records ?? MANY, ...(settings.limits.groups ? { groups: settings.limits.groups } : {}), ...(settings.limits.timeoutMs ? { timeoutMs: settings.limits.timeoutMs } : {}) }],
     ['tools', settings.tools],
+    ['layout', { range: !!settings.layout?.range }],
     ['userWidgets', settings.userWidgets === false ? false : {
       ...(settings.userWidgets.kinds ? { kinds: settings.userWidgets.kinds } : {}),
       ...(settings.userWidgets.sources ? { sources: settings.userWidgets.sources } : {}),
+      // who may share is a function: only that there is one is told
+      share: !!sharingOf(settings),
     }],
   ],
   sources: Object.entries(settings.sources).map(([name, source]) => sourceOf(payload, settings, name, source)),

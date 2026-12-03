@@ -11,7 +11,23 @@
 ![Setting a figure up in its drawer](https://raw.githubusercontent.com/m-grgic/payload-plugin-widgets/main/docs/setup.gif)
 
 Open the dashboard and choose **Edit Dashboard** from the menu beside its name. Then add a "Figure", a "List" or a
-"Chart". The pencil on a widget opens its drawer.
+"Chart". Its drawer opens as it is added; the pencil on a widget opens it again.
+
+The drawer starts with the widget as it stands. Under **Collection**, once one is chosen, are a few ready choices
+to **start from**: one press fills the fields, and any of them can be changed afterwards.
+
+| In the drawer | What it is |
+| --- | --- |
+| Preview | The widget drawn from what the fields hold now, a moment after they were last changed. It is drawn by the server exactly as the dashboard draws it: as whoever is signed in, with their access and under `userWidgets`, so it shows nothing a saved widget would not. It cannot be pressed. A figure's stays in sight while the fields are gone through. |
+| Start from | Up to six presets of the chosen source, made of what it has. A figure: how many this month, each of its first two measures of a number this month (both against the month before), how many in all, and how many of each of its first two filters. A list: each of its lists (or the latest), and each of its first two filters. A chart: how many and its first measure over the last 12 months, each by what the source can be split by, and the count over the last 12 months with a series for each. |
+
+A preset sets every field it has a say in (the filter, the measure, the period and so on), and leaves the title and
+the conditions as they are. There is nothing to configure: declare a filter, a measure or a group on a
+[source](./sources-and-measures.md) and it is among the presets.
+
+The drawer is opened by pressing the pencil Payload puts over a widget, which is the only way to it that Payload
+3.90 has. Should a later Payload name that button otherwise, a widget that was just added says to press the pencil,
+as it did before.
 
 Anybody signed in can add these to their own dashboard and say what each shows. What they pick from is what they
 may read: a source that is not for them is not offered.
@@ -40,6 +56,7 @@ The settings are under three headings. A list has no "When".
 | **How it looks** | | |
 | Display | all | A number, progress or a sparkline; bars, columns, a line, an area, a donut or shares of the whole; and any view the project added. |
 | Goal | figure | What the figure is set against. Progress is refused without one. |
+| Needs attention at, Urgent at, Counting | figure | The numbers at which the figure is marked as needing attention and as urgent, and whether that is from them up ("That much or more") or from them down ("That much or less"). Either may be left empty. |
 | Subtitle | figure | What the note says, in place of the usual. |
 | Table columns | list | Fields of the collection. With any, the list is a table of them; empty, it is the list as it is. |
 | Sort by, Order | list | The column a table is sorted by, and which way. Empty is the latest first. |

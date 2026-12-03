@@ -5,6 +5,10 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 
 ## 0.7.0
 
+Less to write for a widget, more for whoever looks at the dashboard: a period for the whole of it, tables,
+downloads, sharing, more ways to draw a chart, and a page that lists what the config came to. A few configs need
+a change: see [UPGRADING.md](https://github.com/m-grgic/payload-plugin-widgets/blob/main/UPGRADING.md#06--07).
+
 - **Added:** a widget says its own `width`, and the plugin takes a `layout`: `collections: false` leaves Payload's
   collection cards out of the starting dashboard, `order: 'given'` keeps the widgets in the order they are
   listed, and `arrange` has the last word for whoever asks.
@@ -62,6 +66,15 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** a chart of money takes the `currency` it is drawn in, and where no record is in the project's it is
   drawn in the one most are in. Under it, what the rest comes to is said in each currency, where it said how many
   records were left out.
+- **Added:** a figure, a list or a chart put on the dashboard opens its settings at once. The drawer shows the
+  widget as its fields have it now, drawn by the server as whoever is signed in, and offers ready choices of the
+  chosen source ("Revenue · This month", "How many · Status") that fill the fields in one press. Write the import
+  map again (`payload generate:importmap`).
+- **Changed:** the inspector also lists `layout.range`, whether widgets are shared, and a source's `columns`.
+- **Added:** a figure says when it needs attention and when it is urgent, by what it comes to:
+  `tone: { warn: { above: 10 }, bad: { above: 25 } }`, or `below`, on `figure`, `readFigure` and `<Figure>`, and
+  "Needs attention at", "Urgent at" and "Counting" in the drawer. It is then that and not what its filter would say.
+  One that is not written so is refused as `bad-tone`.
 - **Added:** `userWidgets.share` says who may share a widget they set up with the others, and take it back:
   `share: ({ req }) => req.user?.role === 'admin'`, or `{ access, with }` where not everybody is to have them. A
   shared widget is on the dashboard the others start with, and offered in the drawer as "Shared widget"; it is read

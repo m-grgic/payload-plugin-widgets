@@ -41,7 +41,8 @@ collections**.
 ## Quick start
 
 With nothing but `widgetsPlugin()`, open the dashboard and choose **Edit Dashboard** from the menu beside its name.
-Then add a "Figure", a "List" or a "Chart". The pencil on a widget opens its drawer.
+Then add a "Figure", a "List" or a "Chart". Its drawer opens as it is added, with a preview of the widget and a few
+ready choices to start from; the pencil on a widget opens it again.
 
 To have a dashboard that starts with something on it, here for collections `tasks` (with `status` and `dueDate`)
 and `orders` (with `total`), as in the demo:
@@ -81,6 +82,10 @@ your `payload-types.ts`. The config checks them again as it is built.
 - **Charts without a chart library.** Bars, columns, lines, areas, donuts and shares of the whole, with several series, tooltips, a scale and a table
   for screen readers.
   [Charts](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/charts.md)
+- **A dashboard to work with.** A period for the whole of it, lists as tables of the fields you choose, a tile
+  read again or downloaded as CSV, and a widget somebody set up shared with the others.
+  [The starting layout](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/configuration.md#a-period-for-the-whole-dashboard),
+  [sharing](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/user-widgets-and-access.md#sharing-a-widget)
 - **With whoever's access.** Every read is made as the signed-in user, so access control always applies. `access`
   functions, written as Payload's own are, say who else a widget is not for.
   [Who sees what](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/user-widgets-and-access.md#who-sees-what)
@@ -88,7 +93,7 @@ your `payload-types.ts`. The config checks them again as it is built.
   record, within limits you can set.
   [Limits and performance](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/limits-and-performance.md)
 - **No script draws anything.** The tiles are server components and plain CSS that follow the admin's theme, light
-  and dark. [Theming](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/theming.md)
+  and dark; the only scripts are their buttons. [Theming](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/theming.md)
 - **Yours to take apart.** You can have the widgets on any page, the data without the tiles, views of your own,
   and widgets that are all your own.
   [On any other page](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/headless.md),

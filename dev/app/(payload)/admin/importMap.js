@@ -1,7 +1,9 @@
 import { Inspector as Inspector_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
 import { ReadyWidget as ReadyWidget_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
 import { FigureWidget as FigureWidget_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
+import { Preview as Preview_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
 import { SourceField as SourceField_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
+import { Presets as Presets_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
 import { Unseen as Unseen_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
 import { WhereField as WhereField_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
 import { RecordsWidget as RecordsWidget_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
@@ -14,7 +16,9 @@ export const importMap = {
   "payload-plugin-widgets/rsc#Inspector": Inspector_623eb3676384dfdef15353c711d24415,
   "payload-plugin-widgets/rsc#ReadyWidget": ReadyWidget_623eb3676384dfdef15353c711d24415,
   "payload-plugin-widgets/rsc#FigureWidget": FigureWidget_623eb3676384dfdef15353c711d24415,
+  "payload-plugin-widgets/client#Preview": Preview_a9f7b5e407e1a6cacba0e6141f1aa096,
   "payload-plugin-widgets/client#SourceField": SourceField_a9f7b5e407e1a6cacba0e6141f1aa096,
+  "payload-plugin-widgets/client#Presets": Presets_a9f7b5e407e1a6cacba0e6141f1aa096,
   "payload-plugin-widgets/client#Unseen": Unseen_a9f7b5e407e1a6cacba0e6141f1aa096,
   "payload-plugin-widgets/client#WhereField": WhereField_a9f7b5e407e1a6cacba0e6141f1aa096,
   "payload-plugin-widgets/rsc#RecordsWidget": RecordsWidget_623eb3676384dfdef15353c711d24415,

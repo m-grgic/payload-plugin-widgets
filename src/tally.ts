@@ -1,11 +1,11 @@
-import { combineQueries, executeAccess, validateQueryPaths, type CollectionSlug, type FlattenedField, type Where } from 'payload'
+import { combineQueries, executeAccess, validateQueryPaths, type CollectionSlug, type FlattenedField, type Payload, type Where } from 'payload'
 import type { Problem } from './check'
 import { at, found, pieces, valuesAt, type Compared, type Formula, type Test } from './formula'
 import { once } from './memo'
 import { shared, turned, type Keeping, type Shape } from './store'
 import { weekOf } from './time'
 import { accessArgs } from './versions'
-import type { Amount, AnySource, Calc, Context, Selection } from './types'
+import type { Amount, AnySource, Calc, Context, Selection, Vars } from './types'
 
 // Where the numbers come from. A measure that is no more than a field is added up by the database, where that is
 // Postgres: the query is built by Payload as it builds one to count, with the access of whoever asks, so it comes
@@ -481,16 +481,48 @@ const written = (sql: Loose, formula: Formula, column: (path: string, types: str
 }
 
 /** A column the database holds just as a record shows it: not worked out on the way, and not kept from anybody. */
-const columnOf = (fields: FlattenedField[], table: Loose, path: string, types: string[]) => {
+export const held = (fields: FlattenedField[], path: string, types: string[]): boolean => {
   const where = found(fields, path)
   const field = where?.field as Loose
   // what is in the rows of an array is in a table of its own
-  if (!where || where.rows || !types.includes(field.type) || field.hasMany) return undefined
+  if (!where || where.rows || !types.includes(field.type) || field.hasMany) return false
   // neither the field nor a group it is in
-  if (where.way.some((one: Loose) => one.localized || one.virtual || one.access?.read || one.hooks?.afterRead?.length)) return undefined
-  if ((field.type === 'relationship' || field.type === 'upload') && typeof field.relationTo !== 'string') return undefined
-  // a field in a group is a column named after both
-  return table[path.split('.').join('_')]
+  if (where.way.some((one: Loose) => one.localized || one.virtual || one.access?.read || one.hooks?.afterRead?.length)) return false
+  return !((field.type === 'relationship' || field.type === 'upload') && typeof field.relationTo !== 'string')
+}
+// a field in a group is a column named after both
+const columnOf = (fields: FlattenedField[], table: Loose, path: string, types: string[]) => (held(fields, path, types) ? table[path.split('.').join('_')] : undefined)
+
+/** The hooks of a collection that make a find come to something else than the database holds. */
+const HOOKED = ['beforeOperation', 'beforeRead', 'afterRead', 'afterOperation'] as const
+/** Everything a formula may read of the database: what it adds up, and what its `when` tests. */
+const HELD = [...new Set([...NUMBERS, ...TESTED])]
+
+/** Something said with what fills it in, to be said in the language of whoever looks. */
+export interface Why { text: string; vars?: Vars }
+
+/**
+ * Whether a measure is read record by record and not added up by the database, as far as the config tells: nothing
+ * where the database is asked, and otherwise why it is not (no `why` for what a function makes of a record, which
+ * only reading it tells). The one place this is decided: the tally goes by it when it reads, and the inspector says
+ * it. What only shows when it is read (what a chart is split by, an adapter that cannot be loaded) is not in it.
+ */
+export const unsummed = (payload: Payload, sums: unknown, from: AnySource, amount: Amount<Loose>): { why?: Why } | undefined => {
+  const { plain } = amount
+  if (!plain) return {}
+  const because = (text: string, vars?: Vars) => ({ why: { text, ...(vars ? { vars } : {}) } })
+  if (sums === 'records') return because('sums is "records"')
+  if (from.draft) return because('the collection keeps drafts')
+  if ((payload.db as { name?: string } | undefined)?.name !== 'postgres') return because('the database is not Postgres')
+  const config = payload.collections?.[from.slug as CollectionSlug]?.config
+  // what a hook makes of the query or of a record on the way, only reading the records tells: the database is
+  // asked without them, as a find runs them all
+  if (!config || HOOKED.some(hook => (config.hooks as Loose)?.[hook]?.length)) return because('the collection has hooks on what is read')
+  const fields = config.flattenedFields ?? []
+  const currency = plain.currency && amount.format === 'money' ? plain.currency : undefined
+  const missing = amount.select.filter(path => path !== currency).find(path => !held(fields, path, HELD))
+    ?? (currency && !held(fields, currency, ['text', 'select', 'radio']) ? currency : undefined)
+  return missing ? because('"{name}" is not a column the database holds as it is shown', { name: missing }) : undefined
 }
 
 // the tag raw SQL is written with comes from the adapter's own package, which the project has and this one does not
@@ -507,11 +539,9 @@ const inDatabase = async <D>(context: Context, from: AnySource, selection: Selec
   const { payload, req } = context
   const adapter = payload.db as Loose
   const plain = amount.plain
-  if (!plain || context.sums === 'records' || from.draft || adapter?.name !== 'postgres' || !adapter.tables || !req) return undefined
-  const config = payload.collections[from.slug as CollectionSlug]?.config
-  // what a hook makes of the query or of a record on the way, only reading the records tells: the database is
-  // asked here without them, as a find runs them all
-  if (!config || HOOKED.some(hook => (config.hooks as Loose)?.[hook]?.length)) return undefined
+  // as far as the config tells, the same the inspector says of it
+  if (!plain || unsummed(payload, context.sums, from, amount) || !adapter.tables || !req) return undefined
+  const config = payload.collections[from.slug as CollectionSlug].config
   const table = adapter.tables[adapter.tableNameMap?.get(snake(config.slug))]
   if (!table?.id) return undefined
   const fields = config.flattenedFields
@@ -638,9 +668,6 @@ const inDatabase = async <D>(context: Context, from: AnySource, selection: Selec
     return undefined
   }
 }
-
-/** The hooks of a collection that make a find come to something else than the database holds. */
-const HOOKED = ['beforeOperation', 'beforeRead', 'afterRead', 'afterOperation'] as const
 
 const snake = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[-\s]+/g, '_').toLowerCase()
 

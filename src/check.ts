@@ -15,7 +15,7 @@ export type ProblemCode =
   | 'no-source' | 'no-filter' | 'no-measure' | 'no-drawable-measure' | 'no-number' | 'no-list' | 'no-group' | 'no-scope' | 'no-field'
   | 'no-operator' | 'no-choice' | 'no-view' | 'not-a-date' | 'not-a-number' | 'not-a-moment' | 'date-in-rows'
   | 'bad-measure' | 'bad-formula' | 'formula-rows' | 'list-elevated' | 'elevated-without-access' | 'series-and-measures' | 'series-twice'
-  | 'no-goal' | 'nothing-before' | 'no-comparable-figure' | 'duplicate-slug' | 'reserved-slug' | 'timed-out' | 'misconfigured'
+  | 'no-goal' | 'bad-tone' | 'nothing-before' | 'no-comparable-figure' | 'duplicate-slug' | 'reserved-slug' | 'timed-out' | 'misconfigured'
 
 /** One thing that is wrong, in English with `{name}` filled from `vars`, and the name that comes closest. */
 export interface Problem {
@@ -60,6 +60,7 @@ const CODES: Record<string, ProblemCode> = {
   'A chart tells apart its measures or what is in a field, not both': 'series-and-measures',
   'A chart cannot be split by "{name}" twice': 'series-twice',
   'Progress is towards a goal: give it one': 'no-goal',
+  'A tone is `warn` or `bad`, each with the number it turns at: `{ above: 10 }` or `{ below: 10 }`': 'bad-tone',
   'There is nothing before this to compare it with: give it a period that has a beginning': 'nothing-before',
   '"{name}" of {source} gives no number to compare or to set against a goal': 'no-comparable-figure',
   'There are two widgets called "{name}": give one of them a `slug` of its own': 'duplicate-slug',
@@ -140,7 +141,22 @@ export const viewProblems = (kind: Kind, as: unknown, views: Record<string, View
 export const unmapped = (name: string): Problem => said('"{name}" is not in the import map: run `payload generate:importmap`, and see that the path is from the root of the project', { name })
 
 /** What a figure is asked for that it cannot give as it is set up. */
-export const figureProblems = (pick: { as?: unknown; goal?: unknown; compare?: unknown; period?: unknown; from?: unknown }): Problem[] => [
+const bound = (value: unknown) => {
+  if (value === undefined) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { above, below, ...rest } = value as Record<string, unknown>
+  const given = [above, below].filter(one => one !== undefined)
+  return !Object.keys(rest).length && given.length === 1 && typeof given[0] === 'number' && Number.isFinite(given[0])
+}
+const toned = (tone: unknown) => {
+  if (tone === undefined) return true
+  if (!tone || typeof tone !== 'object' || Array.isArray(tone)) return false
+  const { warn, bad, ...rest } = tone as Record<string, unknown>
+  return !Object.keys(rest).length && bound(warn) && bound(bad)
+}
+
+export const figureProblems = (pick: { as?: unknown; goal?: unknown; compare?: unknown; period?: unknown; from?: unknown; tone?: unknown }): Problem[] => [
+  ...(toned(pick.tone) ? [] : [said('A tone is `warn` or `bad`, each with the number it turns at: `{ above: 10 }` or `{ below: 10 }`')]),
   ...(pick.as === 'progress' && !(Number(pick.goal) > 0) ? [said('Progress is towards a goal: give it one')] : []),
   ...(pick.compare && ((!pick.period && !pick.from) || ['all', 'past', 'upcoming'].includes(String(pick.period)) || (pick.period === 'custom' && !pick.from))
     ? [said('There is nothing before this to compare it with: give it a period that has a beginning')] : []),

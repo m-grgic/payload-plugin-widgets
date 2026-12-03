@@ -7,7 +7,7 @@ import type { CacheStore } from './store'
 import { accessArgs } from './versions'
 import type { Dictionary, Plurals } from './strings'
 import { CALCS, labelled, worded } from './types'
-import type { AnySource, Compare, Doc, Every, Fields, Format, Label, Narrowing, Numbers, Paths, Period, Reckoned, Source, Vars, View, VIEWS } from './types'
+import type { AnySource, Compare, Doc, Every, Fields, Format, Label, Narrowing, Numbers, Paths, Period, Reckoned, Source, Tones, Vars, View, VIEWS } from './types'
 
 // What the plugin is given by the project that uses it: the sources, the widgets made of them, and how things are
 // said. Everything has a default: without any of it, every collection is a source as its fields describe it.
@@ -103,7 +103,7 @@ export interface SourceWidget extends Kept, Slots {
   overrideAccess?: boolean
   /** Of a figure's `fields`, those whoever has it may set where it reads with the server's access (see `trusted` on a figure). */
   trusted?: string[]
-  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; columns?: string[]; sort?: string; by?: string; series?: string; currency?: string; every?: Every; as?: string; compare?: Compare; goal?: number; note?: string }
+  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; columns?: string[]; sort?: string; by?: string; series?: string; currency?: string; every?: Every; as?: string; compare?: Compare; goal?: number; note?: string; tone?: Tones }
 }
 
 /** A widget drawn by a component of the project's own: made with `widget`. */
@@ -175,6 +175,11 @@ export type FigureOptions<S extends CollectionSlug = Loose, F extends string = s
    * (what it would have said), with `compare` `{previous}` and `{change}`, and with a goal `{goal}`, `{percent}` and `{left}`.
    */
   note?: string
+  /**
+   * When it needs attention and when it is urgent, by what it comes to: `{ warn: { above: 10 }, bad: { above: 25 } }`,
+   * or `{ bad: { below: 3 } }` for what should not run low. The number itself counts, and urgent has the last word.
+   */
+  tone?: Tones
   /** Settings of its own, with what they start as: a measure reads them from `context.data`. */
   fields?: Field[]
   /**
@@ -249,7 +254,7 @@ export type ChartOptions<S extends CollectionSlug = Loose, F extends string = st
   series?: G
   /** The currency a chart of money is drawn in: `'USD'`. The project's where it is left out, or the one most records are in where none is in that. */
   currency?: string
-  /** Bars one to a row, columns side by side, or a line: `'columns'`. */
+  /** Bars one to a row, columns side by side, a line, an area, a donut, or shares of the whole: `'columns'`. */
   as?: As<'chart'>
 }
 

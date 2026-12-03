@@ -14,6 +14,17 @@ export type { Compared, Formula, Test } from './formula'
 // Nothing here may import a component: the sources are also read by the Payload config.
 
 export type Tone = 'calm' | 'warn' | 'bad'
+/** The number a figure turns at: from it up (`above`), or from it down (`below`). The number itself counts. */
+export type Bound = { above: number; below?: never } | { below: number; above?: never }
+/**
+ * When a figure needs attention and when it is urgent, by what it comes to: `{ warn: { above: 10 }, bad: { above: 25 } }`,
+ * or `{ bad: { below: 3 } }` for what should not run low. Urgent has the last word where both hold.
+ */
+export interface Tones { warn?: Bound; bad?: Bound }
+const met = (bound: Bound | undefined, value: number) => !!bound && (typeof bound.above === 'number' ? value >= bound.above : typeof bound.below === 'number' && value <= bound.below)
+/** The tone a number has under them; nothing where there are none, or no number. */
+export const toneAt = (tones: Tones | undefined, value: number | undefined): Tone | undefined =>
+  (!tones || (!tones.warn && !tones.bad) || value === undefined || !Number.isFinite(value) ? undefined : met(tones.bad, value) ? 'bad' : met(tones.warn, value) ? 'warn' : 'calm')
 export type Kind = 'figure' | 'list' | 'chart'
 
 /** How a widget of each kind is drawn without anything of the project's own, each with what to call it: the first unless said otherwise. */

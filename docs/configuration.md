@@ -184,6 +184,7 @@ figure('orders', {
 | `measure` | `string \| { sum \| avg \| min \| max: field or formula, format?, currency? }` | How many there are where it is left out. A number field by name is added up. Of a declared source, one of its measures by name. One said in place is of a number field of the collection, or a [formula](./sources-and-measures.md#formulas). |
 | `compare` | `'previous' \| 'year'` | Also read for the period before, or for the same days a year before. Needs a period that has a beginning: not `all`, `past` or `upcoming`, and `custom` only with a `from`. |
 | `goal` | `number` | What the figure is set against, in what the measure counts. |
+| `tone` | `{ warn?: Bound; bad?: Bound }`, a `Bound` being `{ above: number }` or `{ below: number }` | When the figure needs attention and when it is urgent, by what it comes to: `{ warn: { above: 10 }, bad: { above: 25 } }`, or `{ bad: { below: 3 } }` for what should not run low. The number itself counts, urgent has the last word, and it stands in place of the tone a filter's `note` or `remark` would give. A measure of your own takes part where it gives an `amount`. |
 | `as` | `'number' \| 'progress' \| 'sparkline'` or a view of your own | `progress` draws how far towards the goal it is, and does not compile without a `goal`; `sparkline` what it was over the period. |
 | `note` | `string` | The line under the number, in place of the usual one. |
 | `fields`, `data` | `Field[]`, `object` | Settings of the widget's own in its drawer, and what they start as. A measure reads them from `context.data`. |

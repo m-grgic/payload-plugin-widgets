@@ -250,6 +250,13 @@ test('a count says how many of them are in another filter, or what its remark ma
   assert.equal(empty.note, 'None big')
   assert.equal(empty.tone, 'calm')
 
+  // told when it needs attention, a figure is that by its number, whatever its filter makes of it
+  const context = contextFor(req)
+  assert.equal((await readFigure(context, { source: 'orders', filter: 'open', tone: { warn: { above: 1000 } } })).tone, 'calm')
+  assert.equal((await readFigure(context, { source: 'orders', filter: 'open', tone: { warn: { above: 1 }, bad: { above: 2 } } })).tone, 'bad')
+  assert.equal((await readFigure(context, { source: 'orders', filter: 'open', tone: { bad: { below: 1000 } } })).tone, 'bad')
+  assert.equal((await readFigure(context, { source: 'orders', filter: 'open', tone: {} })).tone, 'warn')
+
   assert.equal((await readFigure(contextFor(req), { source: 'orders', filter: 'told' })).note, '30 of orders')
 })
 

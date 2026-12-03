@@ -48,7 +48,7 @@ import { KEY, settled, sourceCalled, type Options, type Settings, type Sources }
 // drawer from the same sources. The same three can stand on any other page: see ./components. Where the tiles are
 // not what is wanted, `readFigure`, `readList` and `readChart` give what they would show, to draw any other way;
 // `widget` puts a component of your own among the ready-made ones. A figure can be set against the period before
-// (`compare: 'previous'`) and against a goal (`goal: 5000`), and says of them what its `note` asks. A chart is bars, columns or a line (`as: 'columns'`),
+// (`compare: 'previous'`) and against a goal (`goal: 5000`), and says of them what its `note` asks. A chart is bars, columns, a line, an area, a donut or shares of the whole (`as: 'columns'`),
 // and any of the three kinds can be drawn by a component of your own, given under `views` and asked for the same way. Everything is read with the access of whoever
 // is looking; `access` on a source or a widget says who else it is not for, as Payload asks it of a collection, and a
 // figure or a chart that is to say more than its reader may open says so with `overrideAccess`.
@@ -73,7 +73,7 @@ export { counted } from './tally'
 export type {
   Access, Amount, AnySource, Aside, Asked, Calc, Compare, Compared, Condition, Context, Doc, Every, FieldWhere, FigureReading, Fields, Filter, Format, Formula, From, Kind,
   Label, List, ListReading, Measure, MeasureSpec, More, Narrowing, Numbers, Paths, Period, Point, RawWhere, ReadChartOptions, ReadFigureOptions,
-  ReadListOptions, Reading, Reckoned, Row, Selected, Sort, Source, Test, Tone, Vars, View, Viewer, WhereOf,
+  ReadListOptions, Reading, Reckoned, Row, Selected, Sort, Source, Test, Tone, Tones, Bound, Vars, View, Viewer, WhereOf,
 } from './types'
 
 const listed = (found: [string, Problem][]) => found.map(([slug, problem]) => `  - "${slug}"${problem.path ? ` at ${problem.path}` : ''}: ${inWords(problem)}`).join('\n')

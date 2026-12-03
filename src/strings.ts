@@ -13,6 +13,8 @@ export const STRINGS = [
   // what a widget is, before it is set up
   'Widget', 'Figure', 'List', 'Chart',
   'Choose what it shows: the pencil on the widget while editing the dashboard',
+  // in its settings: the ready choices of a source, and the widget as the fields have it
+  'Start from', 'Preview', 'Choose a collection to see it here',
   // its settings, in three parts
   'What is counted', 'When', 'How it looks',
   'Title', 'Leave empty to have it named after what it shows.',
@@ -42,6 +44,8 @@ export const STRINGS = [
   'Each series is drawn to its own scale',
   // a tile's tone, said to whoever does not see its colour
   'Needs attention', 'Urgent',
+  'Needs attention at', 'Urgent at', 'Leave empty for never.', 'Counting', 'That much or more', 'That much or less',
+  'A tone is `warn` or `bad`, each with the number it turns at: `{ above: 10 }` or `{ below: 10 }`',
   // what cannot be shown
   'Not available to this account', 'This could not be read', 'This widget could not be read',
   // what is set up wrong

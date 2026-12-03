@@ -2,6 +2,7 @@ import { SHARED, SHARED_WIDGET } from './share'
 import { validations, type Field, type NumberFieldSingleValidation, type Option, type PayloadRequest, type Widget } from 'payload'
 import type { Settings } from './options'
 import { accessArgs } from './versions'
+import { presets } from './presets'
 import { PERIODS, VIEWS, worded, type AnySource, type Kind, type Label, type Measure } from './types'
 
 // The widgets somebody sets up themselves, and the form each is set up with. A choice is kept as `source.name`, so
@@ -135,14 +136,25 @@ export const setUp = (settings: Settings): Widget[] => {
    * The settings in three parts, each under a heading: what is counted, when, and how it looks. A group without a
    * name is only drawn: what is kept is as flat as it was without it, and a condition is handed the same siblings.
    */
+  // what the drawer has besides fields: the ready choices of the source that is chosen, and the widget as it stands
+  const ready = (slug: string): Field => ({
+    name: 'presets', type: 'ui',
+    admin: { components: { Field: { path: `${FIELDS}#Presets`, clientProps: { presets: presets(slug, sources, label), heading: label('Start from') } } } },
+  })
+  const preview = (slug: string): Field => ({
+    name: 'preview', type: 'ui',
+    admin: { components: { Field: { path: `${FIELDS}#Preview`, clientProps: { widget: slug, words: { heading: label('Preview'), empty: label('Choose a collection to see it here'), failed: label('That did not work') } } } } },
+  })
+
   const part = (heading: 'What is counted' | 'When' | 'How it looks', fields: Field[]): Field => ({ type: 'group', label: heading, fields })
 
   const widgets: (Widget & { label: string })[] = [
     {
       slug: 'figure', label: 'Figure', Component: component('FigureWidget'), ...TILE,
       fields: [
+        preview('figure'),
         part('What is counted', [
-          from, filter, ...where,
+          from, ready('figure'), filter, ...where,
           {
             name: 'measure', type: 'select', label: 'Measure',
             options: choices(source => labels(source.measures)),
@@ -162,6 +174,18 @@ export const setUp = (settings: Settings): Widget[] => {
           ...drawn('figure'),
           // it is needed where it is drawn as progress, and said in the line under it however it is drawn, so it is always offered
           { name: 'goal', type: 'number', label: 'Goal', min: 0, validate: needsGoal, admin: { description: 'What it is set against. Leave empty for none.' } },
+          // when it is marked: both numbers the same way, from them up or from them down
+          {
+            type: 'row',
+            fields: [
+              { name: 'warnAt', type: 'number', label: 'Needs attention at', admin: { width: '33%', description: 'Leave empty for never.' } },
+              { name: 'badAt', type: 'number', label: 'Urgent at', admin: { width: '33%', description: 'Leave empty for never.' } },
+              {
+                name: 'toneWay', type: 'select', label: 'Counting', defaultValue: 'above', admin: { width: '34%' },
+                options: [{ label: 'That much or more', value: 'above' }, { label: 'That much or less', value: 'below' }],
+              },
+            ],
+          },
           {
             name: 'note', type: 'text', label: 'Subtitle',
             admin: { description: 'Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.' },
@@ -174,8 +198,9 @@ export const setUp = (settings: Settings): Widget[] => {
       slug: 'records', label: 'List', Component: component('RecordsWidget'), ...LIST,
       // a list is of no time: it has no part for when
       fields: [
+        preview('records'),
         part('What is counted', [
-          from,
+          from, ready('records'),
           {
             name: 'list', type: 'select', label: 'List',
             options: choices(source => labels(source.lists)),
@@ -211,8 +236,9 @@ export const setUp = (settings: Settings): Widget[] => {
     {
       slug: 'chart', label: 'Chart', Component: component('ChartWidget'), ...LIST,
       fields: [
+        preview('chart'),
         part('What is counted', [
-          from, filter, ...where,
+          from, ready('chart'), filter, ...where,
           {
             name: 'measure', type: 'select', label: 'Measure',
             options: choices(source => labels(source.measures, (measure: { amount?: unknown }) => !!measure.amount)),

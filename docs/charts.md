@@ -13,6 +13,7 @@ chart('orders', { label: 'Orders by status', by: 'status', period: 'year' })
 | `by` | `'time'` or a group | Over time, or split by a select, a checkbox or a relationship of the collection. A select gives the labels of its options, a relationship the titles of what it points at. |
 | `every` | `'day' \| 'week' \| 'month'` | Over time, what a bar stands for. A week starts on the day `weekStartsOn` says. |
 | `series` | a group | A series for each of what is in another field: every bar told apart by it. The five there is most of, and the rest as one more, "Other". |
+| `currency` | `'USD'` | The currency a chart of money is drawn in: see [money](#money). |
 | `as` | `'bars' \| 'columns' \| 'line' \| 'area' \| 'donut' \| 'share'` or a view of your own | Bars one to a row where it is left out. See [the ways it is drawn](#the-ways-it-is-drawn). |
 
 It also takes what [every ready-made widget takes](./configuration.md#what-all-of-them-take): `filter`, `where`,
@@ -89,5 +90,10 @@ told apart with the common kinds of colour blindness. See [theming](./theming.md
 
 ## Money
 
-A chart of money is drawn in one currency, the one the plugin was given. Records in another are left out, and the
-tile says how many. A figure of money says each currency's total.
+A chart of money is drawn in one currency: the one it is given as `currency`, else the one the plugin was given,
+and where no record is in that, the one most of them are in. What is in another is not added: the tile says what
+it comes to in each (of several measures, how many records it is). A figure of money says each currency's total.
+
+```ts
+chart(invoices, { measure: 'total', by: 'time', currency: 'USD' })
+```

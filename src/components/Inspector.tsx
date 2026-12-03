@@ -88,6 +88,7 @@ const SourceSection = ({ source, t }: { source: InspectedSource; t: Words['t'] }
       />
       {plain(t('Lists'), source.lists)}
       {plain(t('Groups'), source.groups)}
+      {plain(t('Columns'), source.columns)}
       {plain(t('Dates'), source.dates)}
       {plain(t('Scopes'), source.scopes)}
     </details>

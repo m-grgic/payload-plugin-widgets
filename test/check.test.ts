@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { closest, figureProblems, inWords, seriesProblems, viewProblems, viewsOf } from '../src/check'
-import { combined } from '../src/types'
+import { combined, toneAt } from '../src/types'
 
 test('a name that is nearly right is offered', () => {
   assert.equal(closest('amountPayd', ['amountPaid', 'total', 'status']), 'amountPaid')
@@ -17,6 +17,21 @@ test('a widget is drawn one of the ways there are for its kind', () => {
   const [problem] = viewProblems('figure', 'donut', views)
   assert.equal(inWords(problem), 'A figure cannot be drawn as "donut".')
   assert.match(inWords(viewProblems('chart', 'colums', views)[0]), /Did you mean "columns"\?/)
+})
+
+test('a tone is warn or bad, each with one number it turns at', () => {
+  for (const tone of [undefined, {}, { warn: { above: 10 } }, { warn: { above: 10 }, bad: { above: 25 } }, { bad: { below: 0 } }]) {
+    assert.deepEqual(figureProblems({ tone }), [], JSON.stringify(tone))
+  }
+  for (const tone of ['warn', { warn: 10 }, { warn: {} }, { warn: { above: 1, below: 2 } }, { bad: { above: '3' } }, { urgent: { above: 3 } }, { bad: { above: Number.NaN } }]) {
+    assert.deepEqual(figureProblems({ tone }).map(problem => problem.code), ['bad-tone'], JSON.stringify(tone))
+  }
+  // the number itself counts, and urgent has the last word
+  const tones = { warn: { above: 10 }, bad: { above: 25 } }
+  assert.deepEqual([9, 10, 24, 25].map(value => toneAt(tones, value)), ['calm', 'warn', 'warn', 'bad'])
+  assert.deepEqual([4, 3, 0].map(value => toneAt({ warn: { below: 3 }, bad: { below: 0 } }, value)), ['calm', 'warn', 'bad'])
+  assert.equal(toneAt(tones, undefined), undefined)
+  assert.equal(toneAt({}, 5), undefined)
 })
 
 test('progress needs a goal, and a comparison a period that has a beginning', () => {

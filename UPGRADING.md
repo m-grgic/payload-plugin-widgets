@@ -5,8 +5,9 @@ in each version is in the [changelog](./CHANGELOG.md).
 
 ## 0.6 → 0.7
 
-**Most projects need nothing.** What changed only matters where a source has a `read` or a `remark` of its own,
-where a project translates the drawer, or where it gave `userWidgets.access`.
+**Most projects need nothing but `payload generate:importmap`**, for the components that are new. What changed
+only matters where a source has a `read` or a `remark` of its own, where a project translates the drawer, where it
+gave `userWidgets.access`, or where it reads many records on MongoDB or SQLite.
 
 ### 1. `read` and `remark` take one object
 

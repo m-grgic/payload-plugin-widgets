@@ -134,7 +134,7 @@ over. The tile says that it took too long, to anybody and in production as well,
 - Nothing inside a block is found, and nothing in the rows of rows.
 - What is in the rows of an array is read record by record, and a period cannot go by a date there.
 - A relationship to more than one collection is not a group.
-- A chart of money is drawn in one currency, the one the plugin was given. Records in another are left out, and
-  the tile says how many.
+- A chart of money is drawn in one currency (see [money](./charts.md#money)). What is in another is said under
+  it, not added.
 - A tile is read when the page is, unless the plugin is given a `cache`.
 - On MongoDB and SQLite the database adds nothing up: see [where the adding is done](#where-the-adding-is-done).
