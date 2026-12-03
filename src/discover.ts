@@ -89,6 +89,12 @@ export const discovered = (collection: CollectionConfig): AnySource => {
     ...(stamped ? { createdAt: 'Created', updatedAt: 'Updated' } : {}),
     ...Object.fromEntries(fields.filter(({ field, rows }) => field.type === 'date' && !rows).map(({ path, label }) => [path, label])),
   }
+  // a table has a column for what a record says in one word: not what its rows have, nor several of anything
+  const TOLD = ['text', 'textarea', 'email', 'number', 'date', 'select', 'radio', 'checkbox']
+  const columns: Record<string, Label> = {
+    ...Object.fromEntries(fields.filter(({ field, rows }) => !rows && !(field as { hasMany?: boolean }).hasMany && (TOLD.includes(field.type) || one(field))).map(({ path, label }) => [path, label])),
+    ...(stamped ? { createdAt: 'Created', updatedAt: 'Updated' } : {}),
+  }
   const says = saysOf(collection) || {}
   const date = says.date ?? (stamped ? 'createdAt' : Object.keys(dates)[0])
 
@@ -117,6 +123,7 @@ export const discovered = (collection: CollectionConfig): AnySource => {
     ...(collection.versions && typeof collection.versions === 'object' && collection.versions.drafts ? { draft: true } : {}),
     ...(date ? { date } : {}),
     dates,
+    columns,
     filters: {},
     measures,
     lists: {
@@ -151,6 +158,7 @@ const merged = (declared: AnySource, found: AnySource): AnySource => {
     ...(declared.draft ?? found.draft ? { draft: true } : {}),
     date: declared.date ?? found.date,
     dates: { ...found.dates, ...declared.dates },
+    columns: found.columns,
     measures: { ...sums, ...written },
     lists: declared.lists && Object.keys(declared.lists).length ? declared.lists : found.lists,
     groups: { ...found.groups, ...declared.groups },

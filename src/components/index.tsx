@@ -8,8 +8,10 @@ import { found as located } from '../formula'
 import { readChart, readFigure, readList, titleOf, type ChartPick, type FigurePick, type ListPick } from '../read'
 import type { ReadChartOptions, ReadFigureOptions, ReadListOptions, Slugged } from '../data'
 import { mayUse, settingsOf, sourceCalled } from '../options'
-import { labelled, nameOf, VIEWS, type AnySource, type Context, type Kind, type Label, type More, type Source } from '../types'
-import { ChartTile, ListTile, Notice, Tile, type ChartContent, type ListContent, type Slots, type TileContent } from './Tiles'
+import { RANGES, rangeIn } from '../range'
+import { labelled, nameOf, PERIODS, VIEWS, type AnySource, type Context, type Kind, type Label, type More, type Source } from '../types'
+import { Range } from './Range'
+import { ChartTile, ListTile, Notice, Tile, type ChartContent, type ListContent, type Slots, type TileContent, type Tooled } from './Tiles'
 
 // The three kinds, for any page: `req` says who is looking, the rest what to show.
 //
@@ -123,8 +125,10 @@ export type ChartViewProps = ChartContent & Viewed
 
 /** Drawn by a component of the project's own where it asks for one: found in the import map by its path. Nothing for the plugin's own ways. */
 const own = (req: PayloadRequest, kind: Kind, as: string | undefined, props: object) => {
-  if (!as || as in VIEWS[kind]) return undefined
+  if (!as) return undefined
   const { views } = settingsOf(req.payload)
+  // one of the project's own called as one of the plugin's is drawn in its place
+  if (as in VIEWS[kind] && views[as]?.kind !== kind) return undefined
   const problems = viewProblems(kind, as, views)
   if (problems.length) throw new Misconfigured(problems)
   if (req.payload.importMap && !getFromImportMap({ importMap: req.payload.importMap, PayloadComponent: views[as].Component, schemaPath: '', silent: true })) throw new Misconfigured([unmapped(views[as].Component)])
@@ -133,7 +137,30 @@ const own = (req: PayloadRequest, kind: Kind, as: string | undefined, props: obj
 }
 
 /** What a tile's tone is said as to whoever does not see its colour. */
+/** The context of a tile: with the period chosen above the dashboard, where the project has that choice. */
+const here = (req: PayloadRequest, data?: Record<string, unknown>): Context => {
+  const range = settingsOf(req.payload).layout.range ? rangeIn(req.headers?.get('cookie')) : undefined
+  return { ...contextFor(req, data), ...(range ? { range } : {}) }
+}
+
+/**
+ * The choice of period above the dashboard: what `layout.range` puts there, and what any page of your own can have
+ * above its tiles. Payload hands it `payload` and `i18n`.
+ */
+export const RangeBar = ({ payload, i18n }: { payload: PayloadRequest['payload']; i18n?: PayloadRequest['i18n'] }) => {
+  const { t } = settingsOf(payload).words({ i18n } as PayloadRequest)
+  const options = PERIODS.filter(period => (RANGES as readonly string[]).includes(period.value)).map(period => ({ label: t(period.label), value: period.value }))
+  return <Range options={options} words={{ label: t('Period'), from: t('From'), to: t('Until') }} />
+}
+
 const toned = ({ t }: Context) => ({ warn: t('Needs attention'), bad: t('Urgent') })
+
+/** The buttons in the head of a list and a chart, in the language of whoever looks; nothing where the project wants none. */
+const tooled = (context: Context): Tooled | undefined => {
+  const { tools } = settingsOf(context.payload)
+  const { t } = context
+  return tools.refresh || tools.download ? { ...tools, at: new Date().toISOString(), words: { refresh: t('Refresh'), download: t('Download as CSV'), read: t('Read at') } } : undefined
+}
 
 /** The link a project adds is written in English like the rest. */
 const said = ({ t }: Context, action: Slots['action']) => (action ? { ...action, label: t(action.label) } : undefined)
@@ -171,7 +198,7 @@ export const Figure: {
 } = async ({ req, label, quiet, name: called, owned, as, data, action, after, ...picked }: FigureProps & { source: AnySource | string }) => {
   if (!req.user) return null
   const pick = { ...picked, as } as FigurePick
-  const context = contextFor(req, data)
+  const context = here(req, data)
   const name = label ? context.t(label) : titleOf(context, pick, 'figure')
   return guarded(context, name, { quiet, name: called, owned }, async () => {
     const tile = { ...await readFigure(context, pick), label: name, name: called, action: said(context, action), after }
@@ -188,12 +215,12 @@ export const Records: {
 } = async ({ req, label, quiet, name: called, owned, as, action, after, ...picked }: RecordsProps & { source: AnySource | string }) => {
   if (!req.user) return null
   const pick = picked as ListPick
-  const context = contextFor(req)
+  const context = here(req)
   const name = label ? context.t(label) : titleOf(context, pick, 'list')
   const words = { add: context.t('+ New'), failed: context.t('That could not be added.'), submit: context.t('Add'), added: context.t('Added') }
   return guarded(context, name, { quiet, name: called, owned }, async () => {
     const tile = { ...await readList(context, pick), label: name, name: called, api: req.payload.config.routes.api, words, action: said(context, action), after }
-    return own(req, 'list', as, tile) ?? <ListTile {...tile} words={{ ...words, ...toned(context) }} />
+    return own(req, 'list', as, tile) ?? <ListTile {...tile} words={{ ...words, ...toned(context) }} tools={tooled(context)} />
   })
 }
 
@@ -206,13 +233,13 @@ export const Chart: {
 } = async ({ req, label, quiet, name: called, owned, as, action, after, ...picked }: ChartProps & { source: AnySource | string }) => {
   if (!req.user) return null
   const pick = picked as ChartPick
-  const context = contextFor(req)
+  const context = here(req)
   const name = label ? context.t(label) : titleOf(context, pick, 'chart')
   return guarded(context, name, { quiet, name: called, owned }, async () => {
     const chart = await readChart(context, pick)
     // on a page, a chart of nothing only takes up room
     if (quiet && ![chart.bars, ...(chart.series ?? []).map(one => one.bars)].some(bars => bars.some(bar => bar.amount))) return null
     const tile = { ...chart, label: name, name: called, action: said(context, action), after }
-    return own(req, 'chart', as, tile) ?? <ChartTile {...tile} as={as as keyof typeof VIEWS.chart | undefined} words={{ apart: context.t('Each series is drawn to its own scale') }} />
+    return own(req, 'chart', as, tile) ?? <ChartTile {...tile} as={as as keyof typeof VIEWS.chart | undefined} words={{ apart: context.t('Each series is drawn to its own scale') }} tools={tooled(context)} />
   })
 }

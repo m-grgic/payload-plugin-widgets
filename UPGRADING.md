@@ -69,6 +69,30 @@ It is asked as Payload asks a collection, with `{ req }`, where it was handed th
 + userWidgets: { access: ({ req }) => req.user?.role === 'admin' }
 ```
 
+### 4. More records are read where the database does not add up
+
+On MongoDB and SQLite, and for what Postgres cannot add up, `limits.records` is 20,000 where it is left out; it
+was 5,000. A figure of a large collection is fuller and may take longer. Where the limit is reached, the records
+counted are the newest. To have it as it was:
+
+```ts
+widgetsPlugin({ limits: { records: 5000 } })
+```
+
+With `cache` set, the hooks that forget a changed record wait for a store of your own where there is one: one
+`set` for each record changed.
+
+### Sharing adds a collection
+
+Nothing changes without `userWidgets.share`. With it, the plugin adds the collection `widgets-shared`: write a
+migration on Postgres and SQLite, and run `payload generate:types` and `payload generate:importmap` again. A widget
+of your own with the slug `shared` is then refused.
+
+### 5. A view of your own named as one of the plugin's
+
+A view in `views` called `bars`, `columns`, `line`, `rows` and so on is now drawn in place of the plugin's. It was
+offered in the drawer and then not drawn. Call it otherwise to keep the plugin's.
+
 ## 0.5 → 0.6
 
 **Most projects only need this:**

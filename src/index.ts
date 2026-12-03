@@ -1,7 +1,9 @@
-import type { CollectionConfig, CollectionSlug, Config, Plugin, Widget } from 'payload'
+import type { CollectionConfig, CollectionSlug, Config, PayloadRequest, Plugin, Widget } from 'payload'
+import { SHARED, SHARED_WIDGET, sharedCollection, sharingOf } from './share'
 import { getFromImportMap } from 'payload/shared'
 import { elevatedProblems, fieldProblems, fieldsInConfig, figureProblems, inWords, Misconfigured, misspelt, nameProblems, noSource, seriesProblems, slugProblems, stamped, viewProblems, type Problem } from './check'
-import { component, said, setUp } from './fields'
+import { component, said, setUp, sharedWidget } from './fields'
+import { INSPECTOR } from './inspect'
 import { bounds, layoutFor } from './layout'
 import { forgotten, MANY } from './tally'
 import { offered } from './users'
@@ -15,8 +17,8 @@ import { KEY, settled, sourceCalled, type Options, type Settings, type Sources }
 //   plugins: [widgetsPlugin({
 //     sources: { media: false },
 //     widgets: [
-//       figure('open-tasks', 'tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
-//       figure('longest-task', 'tasks', { label: 'Longest task', measure: { max: 'estimatedTime' } }),
+//       figure('tasks', { label: 'Open tasks', where: { status: { not_equals: 'done' } } }),
+//       figure('tasks', { label: 'Longest task', measure: { max: 'estimatedTime' } }),
 //     ],
 //   })]
 //
@@ -37,8 +39,8 @@ import { KEY, settled, sourceCalled, type Options, type Settings, type Sources }
 //   plugins: [widgetsPlugin({
 //     sources: { invoices },
 //     widgets: [
-//       figure('unpaid', invoices, { label: 'Unpaid invoices', filter: 'unpaid', measure: 'total' }),
-//       chart('by-client', invoices, { label: 'Invoiced by client', measure: 'total', by: 'client' }),
+//       figure(invoices, { label: 'Unpaid invoices', filter: 'unpaid', measure: 'total' }),
+//       chart(invoices, { label: 'Invoiced by client', measure: 'total', by: 'client' }),
 //     ],
 //   })]
 //
@@ -59,6 +61,8 @@ export { chart, figure, list, widget } from './options'
 export type { Action, ChartOptions, FigureOptions, Home, ListOptions, Options, Sources, Widget as WidgetDefinition } from './options'
 export type { CollectionHint, FieldHint } from './discover'
 export type { Layout } from './layout'
+export type { CacheStore } from './store'
+export type { Sharing } from './share'
 export type { Moment } from './when'
 export { PLURALS, STRINGS, type Dictionary, type Plurals, type WidgetString } from './strings'
 export type { Problem, ProblemCode } from './check'
@@ -117,11 +121,13 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
   const settings = settled(options, config)
   const strict = options.strict !== false
   const dashboard = config.admin?.dashboard
-  const taken = Object.fromEntries((dashboard?.widgets ?? []).map(widget => [widget.slug, 'the dashboard']))
+  const sharing = sharingOf(settings)
+  if (sharing && config.collections?.some(collection => collection.slug === SHARED)) throw new Error(`widgetsPlugin: \`userWidgets.share\` keeps the shared widgets in a collection called "${SHARED}", and the config already has one called that`)
+  const taken = { ...Object.fromEntries((dashboard?.widgets ?? []).map(widget => [widget.slug, 'the dashboard'])), ...(sharing ? { [SHARED_WIDGET]: 'the plugin' } : {}) }
   const slugs = slugProblems(settings.widgets.map(widget => widget.slug), taken).map(([slug, problem]): [string, Problem] => [`widgets.${slug}`, problem])
   const wrong = [...slugs, ...misnamed(settings), ...(strict ? fieldProblems(settings, fieldsInConfig(config)) : [])]
   if (wrong.length) throw thrown(wrong, told(wrong))
-  const seen = new Set((config.collections ?? []).map(collection => collection.slug as string))
+  const seen = new Set([...(config.collections ?? []).map(collection => collection.slug as string), SHARED])
 
   const ready: Widget[] = settings.widgets.map(widget => ({
     slug: widget.slug,
@@ -140,8 +146,9 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
 
   // what is kept of a collection is good until one of its records changes
   const fresh = (collection: CollectionConfig): CollectionConfig => {
-    const forget = <D>({ doc }: { doc: D }) => {
-      forgotten(collection.slug)
+    const forget = async <D>({ doc, req }: { doc: D; req: PayloadRequest }) => {
+      // a store of the project's own is told as well, for the other instances of the server
+      await forgotten(collection.slug, settings.store ? { store: settings.store, cache: settings.cache, req, payload: req.payload } : undefined)
       return doc
     }
     return { ...collection, hooks: { ...collection.hooks, afterChange: [...(collection.hooks?.afterChange ?? []), forget], afterDelete: [...(collection.hooks?.afterDelete ?? []), forget] } }
@@ -150,6 +157,8 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
   return {
     ...config,
     ...(settings.cache && config.collections ? { collections: config.collections.map(fresh) } : {}),
+    // where the widgets somebody shares are kept: only where `userWidgets.share` says who may
+    ...(sharing ? { collections: [...(settings.cache ? (config.collections ?? []).map(fresh) : config.collections ?? []), sharedCollection(settings, sharing)] } : {}),
     custom: { ...config.custom, [KEY]: settings },
     onInit: async payload => {
       await config.onInit?.(payload)
@@ -179,10 +188,17 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
     admin: {
       ...config.admin,
       dependencies: { ...config.admin?.dependencies, ...under, ...views },
+      // the page that lists what all of this came to (see ./inspect): a view of the project's own under the same key stays
+      components: {
+        ...config.admin?.components,
+        ...(settings.inspector ? { views: { [INSPECTOR.key]: { Component: component('Inspector'), path: INSPECTOR.path, exact: true }, ...config.admin?.components?.views } } : {}),
+        // the period of the whole dashboard, chosen above it
+        ...(settings.layout.range ? { beforeDashboard: [...(config.admin?.components?.beforeDashboard ?? []), component('RangeBar')] } : {}),
+      },
       dashboard: {
         ...dashboard,
         // those set up in the drawer, as `userWidgets` has them
-        widgets: [...(dashboard?.widgets ?? []), ...ready, ...offered(settings, setUp)],
+        widgets: [...(dashboard?.widgets ?? []), ...ready, ...offered(settings, setUp), ...(sharing ? offered(settings, sharedWidget) : [])],
         defaultLayout: dashboard?.defaultLayout ?? (({ req }) => layoutFor(settings, req)),
       },
     },

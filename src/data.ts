@@ -62,10 +62,10 @@ export type ReadFigureOptions<S extends CollectionSlug = Loose, F extends string
 }
 /** What `readList` and `<Records>` take besides the request and the source. */
 export type ReadListOptions<S extends CollectionSlug = Loose, F extends string = string, L extends string = string, K extends string = string> =
-  Narrowed<F, K, S> & { list?: NoInfer<L>; limit?: number }
+  Narrowed<F, K, S> & { list?: NoInfer<L>; limit?: number; columns?: string[]; sort?: string }
 /** What `readChart` and `<Chart>` take besides the request and the source. */
 export type ReadChartOptions<S extends CollectionSlug = Loose, F extends string = string, M extends string = string, G extends string = string, K extends string = string> =
-  Narrowed<F, K, S> & Elevated & { measure?: Picked<S, NoInfer<M>> | Picked<S, NoInfer<M>>[]; by?: NoInfer<G> | 'time'; every?: Every; series?: NoInfer<G> }
+  Narrowed<F, K, S> & Elevated & { measure?: Picked<S, NoInfer<M>> | Picked<S, NoInfer<M>>[]; by?: NoInfer<G> | 'time'; every?: Every; series?: NoInfer<G>; currency?: string }
 
 /**
  * One figure: `value` as it is shown, with the line under it, how urgent it is and the list behind it; asked for,

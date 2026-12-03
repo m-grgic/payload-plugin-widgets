@@ -15,9 +15,9 @@
   asks, or no access under `overrideAccess`, so it comes to what reading the records would.
 - A chart split by a field of many values has the database keep only the values it draws.
 
-**Anywhere else, record by record**, at most `limits.records` of them (5,000 where it is left out). Beyond that the
-tile says "Only the first 5,000 are counted". This covers MongoDB and SQLite. On Postgres it covers whatever the
-database does not hold just as a record shows it:
+**Anywhere else, record by record**, at most `limits.records` of them (20,000 where it is left out). Beyond that the
+tile says "Only the first 20,000 are counted", with the number it was given. This covers MongoDB and SQLite. On
+Postgres it covers whatever the database does not hold just as a record shows it:
 
 - a measure worked out by a function (`sum(…, { of: doc => … })`, or a `read` of your own). Say it as a
   [formula](./sources-and-measures.md#formulas) where it can be;
@@ -30,8 +30,21 @@ database does not hold just as a record shows it:
 - any field of a collection with a `beforeOperation`, `beforeRead`, `afterRead` or `afterOperation` hook of its own;
 - a collection read with its drafts (`draft: true` on its source).
 
-Counts have no such limit. On a database other than Postgres, the plugin says once, as Payload starts, that sums
-and charts are worked out from the records, and at most how many.
+The records are read through Payload, a thousand at a time, and each batch is added up and let go before the next
+is asked for:
+
+- Every batch is a `find` with the access of whoever asks, as one read always was, with only the fields the
+  widget adds up or tells apart (`select`).
+- A batch goes on from the id the one before ended at, the latest first. No record is read twice or passed over
+  where records come and go meanwhile, and the database never counts its way to a page.
+- What the server holds at a time is one batch and what the records came to so far, however high `limits.records`
+  is set. What it costs is time: each record goes through Payload's own reading, hooks and all.
+- With `limits.timeoutMs`, no further batch is asked for once the time is up.
+- A collection read with its drafts is asked for in one go, as before.
+
+A figure that counts has no such limit: it is one `count`, however many records there are. A chart that counts is
+read as a sum is. On a database other than Postgres, the plugin says once, as Payload starts, that sums and charts
+are worked out from the records, and at most how many.
 
 Nothing has to be said for either: each figure goes the way it can. `sums: 'records'` has everything read record
 by record. That is the place to look first should a number ever differ.
@@ -54,19 +67,52 @@ widgetsPlugin({ cache: 60 })
 ```
 
 It is kept in the memory of the server. On serverless hosting each instance keeps its own, and one instance does
-not hear of a change made through another before the seconds are up.
+not hear of a change made through another before the seconds are up. There, hand in a store that every instance
+reaches.
+
+### A store of your own
+
+```ts
+import type { CacheStore } from 'payload-plugin-widgets'
+
+const store: CacheStore = {
+  get: key => redis.get(key),
+  set: (key, value, seconds) => redis.set(key, value, 'EX', seconds),
+}
+
+widgetsPlugin({ cache: { seconds: 60, store } })
+```
+
+| | |
+| --- | --- |
+| `get(key)` | What `set` was given under the key, or nothing. It may be a promise. |
+| `set(key, value, seconds)` | Keeps `value`, a text, for so many seconds. It may be a promise. |
+
+- **What is kept** is JSON as text: a count, or what the records of a tally came to. Never a record. A client that
+  parses what it holds (Upstash, Vercel KV) may hand back what it parsed.
+- **The keys** are `widgets:1:<collection>:<hash>`. The hash is of everything the memory tells apart by: who asks
+  (their collection and id, or nobody in particular under `overrideAccess`), the locale, what is read and how. So
+  nobody is handed what was kept for somebody else. Two projects in one store need a prefix each, which `get` and
+  `set` can add.
+- **A record that changes** through Payload gives its collection a new turn, kept under
+  `widgets:1:<collection>:turn`, and every instance leaves behind what was kept under the one before. That is one
+  `set` for each record changed, and one `get` for each collection a request reads.
+- **A store that throws, or gives no answer within a second**, costs a tile nothing: it is read from the database.
+  That is logged once as a warning, and the store is left alone for half a minute before it is asked again.
+- **A measure worked out by a function** is kept in the memory of the server even so, since another instance has no
+  way to tell which function it was.
 
 ## `limits`
 
 How much a widget may ask of the database, so that one set up carelessly cannot hold up the rest:
 
 ```ts
-widgetsPlugin({ limits: { records: 5000, groups: 1000, timeoutMs: 3000 } })
+widgetsPlugin({ limits: { records: 20000, groups: 1000, timeoutMs: 3000 } })
 ```
 
 | | Where it is left out | |
 | --- | --- | --- |
-| `records` | 5,000 | How many records a widget reads at most where they are read one by one. |
+| `records` | 20,000 | How many records a widget reads at most where they are read one by one, a thousand at a time. |
 | `groups` | 1,000 | How many values of a field a tally keeps apart at most. The rest are counted together as one. A chart only ever draws its first eight of them. |
 | `timeoutMs` | none | How long, in milliseconds, a widget may take to read. Its tile then says it took too long, and the others are drawn as ever. On Postgres the database is told to give up as well. |
 
@@ -91,3 +137,4 @@ over. The tile says that it took too long, to anybody and in production as well,
 - A chart of money is drawn in one currency, the one the plugin was given. Records in another are left out, and
   the tile says how many.
 - A tile is read when the page is, unless the plugin is given a `cache`.
+- On MongoDB and SQLite the database adds nothing up: see [where the adding is done](#where-the-adding-is-done).

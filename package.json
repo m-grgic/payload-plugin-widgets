@@ -119,6 +119,7 @@
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "peerDependencies": {
+    "@payloadcms/next": "^3.90.0 || ^4.0.0-0",
     "@payloadcms/ui": "^3.90.0 || ^4.0.0-0",
     "next": "^15.2.9 || ^16.0.0",
     "payload": "^3.90.0 || ^4.0.0-0",

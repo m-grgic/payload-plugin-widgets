@@ -4,3 +4,5 @@
 export { SourceField, Unseen, WhereField } from '../components/Fields'
 export { QuickAdd } from '../components/QuickAdd'
 export { EventAction } from '../components/EventAction'
+export { csvOf, Tools } from '../components/Tools'
+export { Range } from '../components/Range'

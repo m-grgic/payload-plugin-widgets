@@ -2,6 +2,7 @@ import { combineQueries, executeAccess, validateQueryPaths, type CollectionSlug,
 import type { Problem } from './check'
 import { at, found, pieces, valuesAt, type Compared, type Formula, type Test } from './formula'
 import { once } from './memo'
+import { shared, turned, type Keeping, type Shape } from './store'
 import { weekOf } from './time'
 import { accessArgs } from './versions'
 import type { Amount, AnySource, Calc, Context, Selection } from './types'
@@ -9,7 +10,7 @@ import type { Amount, AnySource, Calc, Context, Selection } from './types'
 // Where the numbers come from. A measure that is no more than a field is added up by the database, where that is
 // Postgres: the query is built by Payload as it builds one to count, with the access of whoever asks, so it comes
 // to what reading every record would. So is one worked out by a formula (see ./formula). Anything else is read
-// record by record, at most MANY of them: a measure worked out by a function, a number in the rows of an array, a
+// record by record, a batch at a time and at most MANY of them: a measure worked out by a function, a number in the rows of an array, a
 // field the database does not hold as it is shown, a collection with drafts, any other database. Either way what
 // comes back is the same: what the records under each heading come to.
 
@@ -17,7 +18,13 @@ import type { Amount, AnySource, Calc, Context, Selection } from './types'
 type Loose = any
 
 /** How many records a sum or a chart reads at most, where they are read one by one, unless `limits.records` says otherwise. */
-export const MANY = 5000
+export const MANY = 20000
+
+/**
+ * How many of them are asked for at once: each batch is added up and let go before the next is asked for, so that
+ * what is held at a time is a batch, however many records there are.
+ */
+export const BATCH = 1000
 
 /**
  * How many of the values of a field a tally tells apart at most, unless `limits.groups` says otherwise: the rest,
@@ -44,7 +51,7 @@ export type Dim = { field: string } | { date: string; every: 'day' | 'week' | 'm
 /** The records of a selection added up, told apart by any of the ways asked for: `over(0)` by the first of them alone, `over()` by none. */
 export interface Tally {
   over: (...dims: number[]) => Cell[]
-  /** There were more records than are read at once: more than `limits.records`, not as many. */
+  /** There were more records than are read: more than `limits.records`, not as many. */
   cut: boolean
 }
 
@@ -151,16 +158,27 @@ export const made = (how: Calc | undefined, cells: Cell[]) => {
 /** How many records there are in them. */
 export const countOf = (cells: Cell[]) => cells.reduce((sum, cell) => sum + cell.count, 0)
 
+/** Cells added one to another as they come: those under the same heading and in the same currency are one. */
+const pile = () => {
+  const each = new Map<string, Cell>()
+  return {
+    add: (cells: Cell[]) => {
+      for (const cell of cells) {
+        const name = JSON.stringify([cell.keys, cell.currency])
+        const kept = each.get(name)
+        if (!kept) each.set(name, { ...cell })
+        else Object.assign(kept, { count: kept.count + cell.count, sum: kept.sum + cell.sum, min: Math.min(kept.min, cell.min), max: Math.max(kept.max, cell.max) })
+      }
+    },
+    cells: () => [...each.values()],
+  }
+}
+
 /** Cells under the same heading and in the same currency as one. */
 const merged = (cells: Cell[]) => {
-  const each = new Map<string, Cell>()
-  for (const cell of cells) {
-    const name = JSON.stringify([cell.keys, cell.currency])
-    const kept = each.get(name)
-    if (!kept) each.set(name, { ...cell })
-    else Object.assign(kept, { count: kept.count + cell.count, sum: kept.sum + cell.sum, min: Math.min(kept.min, cell.min), max: Math.max(kept.max, cell.max) })
-  }
-  return [...each.values()]
+  const all = pile()
+  all.add(cells)
+  return all.cells()
 }
 
 /** The currency a record's amount is in. */
@@ -168,12 +186,14 @@ export const currencyOf = <D>(context: Context, amount: Amount<D>, doc: D) => (a
 
 // What was read is kept for as long as the widgets were told to (`cache`), for whoever asked: the next page that
 // shows the same does not ask the database again. What is kept is what the records came to, a count or the cells
-// of a tally, never the records themselves. One store for every copy of this file a bundler makes.
+// of a tally, never the records themselves. One store for every copy of this file a bundler makes. Where the
+// project handed in a store of its own (see ./store) it is kept there instead, as plain data (`shape`), for every
+// instance of the server.
 const KEPT = Symbol.for('payload-plugin-widgets.kept')
 const kept = (): Map<string, { until: number; value: Promise<unknown> }> => ((globalThis as Loose)[KEPT] ??= new Map())
 const MOST = 500
 
-const remembered = <T>(context: Context, from: AnySource, what: unknown[], read: () => Promise<T>): Promise<T> => {
+const remembered = <T>(context: Context, from: AnySource, what: unknown[], read: () => Promise<T>, shape?: Shape<T>): Promise<T> => {
   const { user } = context.as as { user?: { collection?: string; id?: unknown } }
   // read with the server's access it is the same for everybody; otherwise it is what this one person may see
   const who = context.as.overrideAccess ? '' : `${user?.collection}:${user?.id}`
@@ -182,6 +202,10 @@ const remembered = <T>(context: Context, from: AnySource, what: unknown[], read:
   const name = JSON.stringify([from.slug, who, context.req?.locale ?? '', context.sums ?? '', ...what])
   // what one request asks twice, a figure and the chart beside it, is read once for it, kept or not
   if (!context.cache) return once(context.req, ['tally', name], read)
+  // by the same name, so that nobody is handed what was kept for another; what has no shape to be kept in, a measure
+  // worked out by a function, is known only to this server, and stays in its memory
+  const { store: own } = context
+  if (own && shape) return shared({ ...context, store: own }, from.slug, name, read, shape)
   const store = kept()
   const hit = store.get(name)
   if (hit && hit.until > Date.now()) return hit.value as Promise<T>
@@ -197,12 +221,52 @@ const remembered = <T>(context: Context, from: AnySource, what: unknown[], read:
   return value
 }
 
-/** Nothing kept of a collection is good any longer: one of its records changed. */
-export const forgotten = (slug: string) => {
+/**
+ * Nothing kept of a collection is good any longer: one of its records changed. With a store of the project's own
+ * that is told as well, which is then to be waited for.
+ */
+export const forgotten = (slug: string, keeping?: Keeping): Promise<void> | undefined => {
   const store = kept()
   const mine = `[${JSON.stringify(slug)},`
   for (const name of store.keys()) if (name.startsWith(mine)) store.delete(name)
+  return keeping?.store ? turned({ ...keeping, store: keeping.store }, slug) : undefined
 }
+
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+/** A count as a store keeps it: the number itself. */
+const NUMBER: Shape<number> = { flat: value => (finite(value) ? value : undefined), raised: plain => (finite(plain) ? plain : undefined) }
+
+/**
+ * A tally as a store keeps it: what it comes to under every way it can be asked, `over` being a function. One with
+ * a number JSON cannot hold is not kept at all, and what does not come back whole is as if nothing had.
+ */
+const shapeOf = (dims: number): Shape<Tally> => {
+  const ways = choices(dims)
+  const whole = (cell: Loose, headings: number) => !!cell && typeof cell === 'object' && Array.isArray(cell.keys) && cell.keys.length === headings
+    && cell.keys.every((key: unknown) => typeof key === 'string') && typeof cell.currency === 'string' && [cell.count, cell.sum, cell.min, cell.max].every(finite)
+  return {
+    flat: tally => {
+      const over = Object.fromEntries(ways.map(which => [which.join(','), tally.over(...which)]))
+      return ways.every(which => over[which.join(',')].every(cell => whole(cell, which.length))) ? { cut: tally.cut, over } : undefined
+    },
+    raised: (plain: Loose) => {
+      if (!plain || typeof plain !== 'object' || typeof plain.cut !== 'boolean' || !plain.over || typeof plain.over !== 'object') return undefined
+      if (!ways.every(which => Array.isArray(plain.over[which.join(',')]) && plain.over[which.join(',')].every((cell: unknown) => whole(cell, which.length)))) return undefined
+      return asking(new Map(ways.map(which => [which.join(','), (plain.over[which.join(',')] as Cell[]).map(({ keys, currency, count, sum, min, max }) => ({ keys, currency, count, sum, min, max }))])), plain.cut)
+    },
+  }
+}
+
+/** A tally of what the records came to under every way of choosing some of the headings, asked any way. */
+const asking = (worked: Map<string, Cell[]>, cut: boolean): Tally => ({
+  cut,
+  over: (...which) => {
+    const sorted = [...new Set(which)].sort((a, b) => a - b)
+    const cells = worked.get(sorted.join(',')) ?? []
+    return cells.map(one => ({ ...one, keys: which.map(index => one.keys[sorted.indexOf(index)]) }))
+  },
+})
 
 /** Fields by their paths as Payload is asked for them: `items.price` as `{ items: { price: true } }`. */
 const asked = (paths: string[]) => {
@@ -219,11 +283,11 @@ const asked = (paths: string[]) => {
   return all
 }
 
-/** Records of a selection with only the fields asked for, whatever the source: at most `limit` of them. */
-const query = async <D>(context: Context, from: AnySource, selection: Selection, select: string[], limit: number, sort?: string): Promise<D[]> => {
+/** Records with only the fields asked for, whatever the source: at most `limit` of them. */
+const query = async <D>(context: Context, from: AnySource, where: Where, select: string[], limit: number, sort?: string): Promise<D[]> => {
   // generic over the collection, which the typed local API cannot follow
   const { docs } = await (context.payload.find as Loose)({
-    ...context.as, collection: from.slug, where: selection.where, pagination: false, limit,
+    ...context.as, collection: from.slug, where, pagination: false, limit,
     ...(sort ? { sort } : {}),
     ...(from.draft ? { draft: true } : {}),
     ...(select.length ? { select: asked(select) } : {}),
@@ -233,16 +297,40 @@ const query = async <D>(context: Context, from: AnySource, selection: Selection,
 
 /**
  * Every record of a selection with only the fields asked for, whatever the source: at most `limits.records` of them
- * (5000 unless the widgets were told otherwise). Records are not kept (see `cache`): what is kept is what they come to.
+ * (20000 unless the widgets were told otherwise). Records are not kept (see `cache`): what is kept is what they come to.
  */
 export const fetched = <D>(context: Context, from: AnySource, selection: Selection, select: string[], more: { limit?: number; sort?: string } = {}): Promise<D[]> =>
-  query<D>(context, from, selection, select, more.limit ?? recordsOf(context), more.sort)
+  query<D>(context, from, selection.where, select, more.limit ?? recordsOf(context), more.sort)
 
-/** Every record of a selection up to `limits.records`, and whether there were more: one more is asked for to tell. */
-const upTo = async <D>(context: Context, from: AnySource, selection: Selection, select: string[]) => {
+/**
+ * Every record of a selection up to `limits.records`, handed over a batch at a time, and whether there were more:
+ * one more is asked for to tell. Each batch is asked for as a find of its own, with the access of whoever asks, and
+ * goes on from the id the one before ended at: so none is read twice or passed over where records come and go
+ * meanwhile, and the database never counts its way to a page. Where the widget is given only so long to read
+ * (`limits.timeoutMs`), no further batch is asked for once that is over.
+ */
+const inBatches = async <D>(context: Context, from: AnySource, selection: Selection, select: string[], take: (docs: D[]) => void): Promise<boolean> => {
   const most = recordsOf(context)
-  const docs = await query<D>(context, from, selection, select, most + 1)
-  return { docs: docs.slice(0, most), cut: docs.length > most }
+  // the latest versions are found by the record they are of, not by an id of their own: asked for at once, as before
+  const size = from.draft ? most + 1 : BATCH
+  const ms = context.limits?.timeoutMs
+  const until = ms ? Date.now() + ms : undefined
+  let read = 0
+  let last: unknown
+  for (;;) {
+    const room = most - read
+    const want = Math.min(size, room + 1)
+    const where: Where = read ? { and: [selection.where, { id: { less_than: last } }] } as Where : selection.where
+    const docs = await query<D & { id?: unknown }>(context, from, where, select, want, from.draft ? undefined : '-id')
+    take(docs.slice(0, room))
+    read += Math.min(docs.length, room)
+    if (docs.length > room) return true
+    if (docs.length < want) return false
+    last = docs.at(-1)?.id
+    // without an id there is no going on from it: what was read is not all of them
+    if (last === undefined || last === null) return true
+    if (until && ms && Date.now() > until) throw new TimedOut(ms)
+  }
 }
 
 /** How many records there are in a selection, with the access of whoever asks. */
@@ -254,13 +342,13 @@ export const counted: {
   ('source' in first && 'context' in first ? count(first.context, first.source, (second as Selection | undefined) ?? first.selection) : count(first as Context, second as AnySource, third as Selection))
 
 const count = (context: Context, from: AnySource, selection: Selection): Promise<number> =>
-  remembered(context, from, ['count', !!from.draft, selection.where], async () => {
+  remembered(context, from, ['count', !!from.draft, selection.where], async (): Promise<number> => {
     const asked = { ...context.as, collection: from.slug, where: selection.where }
     // counting does not know about drafts: the latest versions are found as the admin lists them, one of them read,
     // and how many there are is what comes with it
     if (from.draft) return (await (context.payload.find as Loose)({ ...asked, draft: true, limit: 1 })).totalDocs
     return (await (context.payload.count as Loose)(asked)).totalDocs
-  })
+  }, NUMBER)
 
 /** The values a record has in a field, as text and each once: what it points at by its id, and one of nothing where it has none. */
 export const valuesOf = (doc: unknown, field: string): string[] => {
@@ -295,13 +383,13 @@ const choices = (many: number) => Array.from({ length: 2 ** many }, (_, mask) =>
 /**
  * Records added up one by one. One that has several of what it is told apart by counts under each. One whose number
  * is in the rows of an array counts as what its rows come to; told apart by what the rows themselves have, as what
- * the rows under each come to. All of it is worked out at once, for every way it can be asked, so that what is kept
- * is what the records come to and not the records.
+ * the rows under each come to. All of it is worked out as the records come, a batch after another, for every way
+ * it can be asked, so that what is held and what is kept is what the records come to and not the records.
  */
-const fromRecords = <D>(context: Context, docs: D[], cut: boolean, amount: Amount<D>, dims: Dim[]): Tally => {
+const adding = <D>(context: Context, amount: Amount<D>, dims: Dim[]) => {
   const formula = amount.plain?.formula ?? amount.plain?.field
   const passed = skips(amount as Amount<unknown>) ? amount.plain?.field : undefined
-  const of = (which: number[]) => merged(docs.flatMap(doc => {
+  const of = (doc: D, which: number[]): Cell[] => {
     const currency = amount.format === 'money' ? currencyOf(context, amount, doc) : ''
     const cell = (keys: string[], value: number): Cell => ({ keys, currency, count: 1, sum: value, min: value, max: value })
     const { rows, list } = formula === undefined ? { rows: undefined, list: [{ value: amount.of(doc), row: undefined }] } : pieces(formula, doc)
@@ -324,16 +412,15 @@ const fromRecords = <D>(context: Context, docs: D[], cut: boolean, amount: Amoun
       }
     }
     return [...each.values()]
-  }))
+  }
   // the widgets tell records apart by two things at most, so this is four ways of asking
-  const worked = new Map(choices(dims.length).map(which => [which.join(','), of(which)]))
+  const ways = choices(dims.length).map(which => ({ which, all: pile() }))
   return {
-    cut,
-    over: (...which) => {
-      const sorted = [...new Set(which)].sort((a, b) => a - b)
-      const cells = worked.get(sorted.join(',')) ?? []
-      return cells.map(one => ({ ...one, keys: which.map(index => one.keys[sorted.indexOf(index)]) }))
+    add: (docs: D[]) => {
+      for (const { which, all } of ways) for (const doc of docs) all.add(of(doc, which))
     },
+    /** What they came to, and whether there were more of them than were read. */
+    tally: (cut: boolean): Tally => asking(new Map(ways.map(({ which, all }) => [which.join(','), all.cells()])), cut),
   }
 }
 
@@ -588,7 +675,9 @@ export const tallied = async <D>(context: Context, from: AnySource, selection: S
     const cells = amount.plain ? await inDatabase(context, from, selection, amount, dims, kept) : undefined
     if (cells) return folded({ cut: false, over: (...which) => merged(cells.map(cell => ({ ...cell, keys: which.map(index => cell.keys[index]) }))) }, kept, amount.how, currency)
     const select = [...new Set([...amount.select, ...dims.map(dim => ('field' in dim ? dim.field : dim.date))])]
-    const { docs, cut } = await upTo<D>(context, from, selection, select)
-    return folded(fromRecords(context, docs, cut, amount, dims), kept, amount.how, currency)
-  })
+    const sums = adding(context, amount, dims)
+    const cut = await inBatches<D>(context, from, selection, select, sums.add)
+    return folded(sums.tally(cut), kept, amount.how, currency)
+    // a measure worked out by a function is one only this server can name: it is not for a store others read
+  }, amount.plain ? shapeOf(dims.length) : undefined)
 }

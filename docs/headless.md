@@ -42,8 +42,8 @@ its fields, as they are for a declared source. See
 | `action` | `{ label, href }` | A link in the head of the tile. |
 | `after` | `ReactNode` | Anything at all under what it shows. |
 | `measure`, `compare`, `goal`, `note`, `data` | | `Figure` |
-| `list`, `limit` | | `Records` |
-| `measure`, `by`, `series` | | `Chart` |
+| `list`, `limit`, `columns`, `sort` | | `Records`. `limit` is how many rows: 6 where it is left out, 20 at most. With `columns` it is a table: `readList` then returns `columns` and each row's `cells`. |
+| `measure`, `by`, `every`, `series` | | `Chart`. `every` is what a bar stands for over time: `'day'`, `'week'` or `'month'`. |
 
 Nobody signed in: nothing is drawn.
 
@@ -62,7 +62,9 @@ const { rows, note, href } = await readList(req, 'tasks', { limit: 5 })
 const { bars, note: total } = await readChart(req, orders, { measure: 'revenue', by: 'customer', scope: { customer: 12 } })
 ```
 
-They take what the components take, and read as whoever makes the request, in their language and locale:
+They take what the components take, and read as whoever makes the request, in their language and locale.
+`readFigure` with `as: 'sparkline'` also returns `series`: what the figure was over the period, a
+`{ label, amount, shown }` for each day or month.
 
 - Where the source is not for them, or nobody is signed in, `Unavailable` is thrown.
 - Where what is picked is not there, `Misconfigured` is thrown, with what is wrong as `problems`. See

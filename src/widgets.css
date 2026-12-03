@@ -212,6 +212,160 @@
     align-self: flex-start;
     white-space: normal;
   }
+  /* a list as a table: a row to a record, scrolled sideways where the tile is narrower than its columns */
+  .widgets-table {
+    overflow-x: auto;
+  }
+  .widgets-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--widgets-text-size, 14px);
+  }
+  .widgets-table th,
+  .widgets-table td {
+    padding: 8px 12px 8px 0;
+    text-align: start;
+    white-space: nowrap;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .widgets-table th:last-child,
+  .widgets-table td:last-child {
+    padding-inline-end: 0;
+  }
+  .widgets-table thead th {
+    padding-block: 0 6px;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font-size: var(--widgets-note-size, 13px);
+  }
+  .widgets-table tbody tr {
+    border-block-start: 1px solid var(--widgets-border, var(--theme-border-color, var(--color-border)));
+  }
+  .widgets-table tbody td {
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+  }
+  .widgets-table a {
+    color: var(--widgets-text, var(--theme-text, var(--color-text)));
+    text-decoration: none;
+  }
+  .widgets-table a:hover {
+    text-decoration: underline;
+  }
+  /* the period of the whole dashboard, above it */
+  .widgets-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: flex-end;
+    gap: 8px 12px;
+    margin-block-end: 16px;
+    transition: opacity 0.15s;
+  }
+  .widgets-range[aria-busy='true'] {
+    opacity: 0.6;
+  }
+  .widgets-range label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font-size: var(--widgets-note-size, 13px);
+  }
+  .widgets-range select,
+  .widgets-range input {
+    padding: 6px 10px;
+    border: 1px solid var(--widgets-border, var(--theme-border-color, var(--color-border)));
+    border-radius: var(--widgets-radius-small, var(--style-radius-s, 4px));
+    background: var(--widgets-surface, var(--theme-input-bg, var(--theme-elevation-0, transparent)));
+    color: var(--widgets-text, var(--theme-text, var(--color-text)));
+    font: inherit;
+  }
+  /* to read it again and to download it: quiet until the tile is pointed at or one of them has the keyboard */
+  .widgets-tools {
+    display: flex;
+    flex: none;
+    align-self: center;
+    gap: 2px;
+    opacity: 0.45;
+    transition: opacity 100ms;
+  }
+  .widgets-tile:hover .widgets-tools,
+  .widgets-tools:focus-within {
+    opacity: 1;
+  }
+  .widgets-tools__item {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    cursor: pointer;
+  }
+  .widgets-tools__item:hover {
+    background: var(--theme-elevation-100, var(--color-bg-secondary));
+    color: var(--widgets-text, var(--theme-text, var(--color-text)));
+  }
+  .widgets-tools__item:focus-visible {
+    outline: var(--accessibility-outline);
+  }
+  .widgets-tools__item svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .widgets-tools__item[aria-busy] svg {
+    animation: widgets-turn 800ms linear infinite;
+  }
+  @keyframes widgets-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* under a widget of whoever may share it: quiet until the tile is pointed at or the button is reached */
+  .widgets-share {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: var(--widgets-note-size, 13px);
+  }
+  .widgets-share__button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    opacity: 0.6;
+  }
+  .widgets-tile:hover .widgets-share__button,
+  .widgets-share__button:focus-visible {
+    opacity: 1;
+  }
+  .widgets-share__button:focus-visible {
+    outline: var(--accessibility-outline);
+  }
+  .widgets-share__button[disabled] {
+    cursor: progress;
+  }
+  @media (hover: none) {
+    .widgets-share__button {
+      opacity: 1;
+    }
+  }
+  @media print {
+    .widgets-share {
+      display: none;
+    }
+  }
   /* a heading that links to all of them, and what a project adds beside it */
   .widgets-tile__head {
     display: flex;
@@ -802,6 +956,133 @@
     border-radius: 0;
   }
 
+  /* the page that lists what the plugin made of the config (see ./components/Inspector): names to be copied, in tables */
+  .widgets-inspector {
+    display: grid;
+    gap: calc(var(--base, 20px) * 1.5);
+    padding-block-end: calc(var(--base, 20px) * 3);
+    color: var(--widgets-text, var(--theme-elevation-800, var(--color-text)));
+  }
+  .widgets-inspector h1,
+  .widgets-inspector h2 {
+    margin: 0;
+  }
+  .widgets-inspector h2 {
+    margin-block-end: calc(var(--base, 20px) * 0.5);
+    font-size: 18px;
+  }
+  .widgets-inspector__lead,
+  .widgets-inspector__none,
+  .widgets-inspector__label,
+  .widgets-inspector__why {
+    margin: 0;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+  }
+  .widgets-inspector__lead {
+    margin-block-start: calc(var(--base, 20px) * -1);
+  }
+  /* a name as it is typed: all of it is picked up at once */
+  .widgets-inspector__code {
+    padding: 1px 5px;
+    border-radius: var(--style-radius-s, 3px);
+    background: var(--theme-elevation-100, var(--color-bg-secondary));
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  /* a name in a table is kept in one piece; what a widget shows may be long, and breaks where it has to */
+  .widgets-inspector__table .widgets-inspector__code {
+    white-space: nowrap;
+  }
+  .widgets-inspector__table .widgets-inspector__said .widgets-inspector__code {
+    white-space: normal;
+  }
+  .widgets-inspector__options,
+  .widgets-inspector__said,
+  .widgets-inspector__says {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .widgets-inspector__says {
+    gap: 6px 14px;
+    margin-block: 10px;
+  }
+  .widgets-inspector__said {
+    display: inline-flex;
+  }
+  .widgets-inspector__source {
+    padding: 10px var(--widgets-padding, 14px);
+    border: 1px solid var(--widgets-border, var(--theme-elevation-150, var(--color-border)));
+    border-radius: var(--widgets-radius, var(--style-radius-m, 4px));
+    background: var(--widgets-bg, var(--theme-elevation-50, var(--color-bg-secondary)));
+  }
+  .widgets-inspector__source + .widgets-inspector__source {
+    margin-block-start: 10px;
+  }
+  .widgets-inspector__source summary {
+    cursor: pointer;
+  }
+  .widgets-inspector__source summary > * {
+    margin-inline-start: 8px;
+  }
+  .widgets-inspector__badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+  }
+  .widgets-inspector__badge[data-declared] {
+    color: var(--widgets-accent, var(--theme-success-500, var(--color-icon-success)));
+  }
+  /* a wide table is moved under the page, which stays as wide as it is */
+  .widgets-inspector__scroll {
+    overflow-x: auto;
+  }
+  .widgets-inspector__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--widgets-note-size, 13px);
+  }
+  .widgets-inspector__source .widgets-inspector__table {
+    margin-block-start: 10px;
+  }
+  .widgets-inspector__table caption {
+    padding-block: 4px;
+    font-weight: 600;
+    text-align: start;
+  }
+  .widgets-inspector__table th,
+  .widgets-inspector__table td {
+    padding: 6px 12px 6px 0;
+    border-block-start: 1px solid var(--widgets-border, var(--theme-elevation-150, var(--color-border)));
+    font-weight: 400;
+    text-align: start;
+    vertical-align: top;
+  }
+  .widgets-inspector__table thead th {
+    border-block-start: 0;
+    color: var(--widgets-muted, var(--theme-elevation-650, var(--color-text-secondary)));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  /* the names line up from one table of a source to the next */
+  .widgets-inspector__table th[scope='row'] {
+    width: 28%;
+  }
+  .widgets-inspector__why {
+    display: block;
+    font-size: 12px;
+  }
+
   /* a tile in a narrow cell, or on a phone: what it says is put one under the other, where it was side by side */
   .widgets-tile {
     container-type: inline-size;
@@ -874,6 +1155,8 @@
       break-inside: avoid;
     }
     .widgets-tip,
+    .widgets-tools,
+    .widgets-range,
     .widgets-tile__add,
     .widgets-tile__action {
       display: none;

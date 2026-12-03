@@ -22,19 +22,22 @@ export const STRINGS = [
   'Group by', 'Over time',
   'Interval', 'Day', 'Week', 'Month', 'Only over time. Leave empty for a day up to two months, a month beyond.',
   'Display', 'A number', 'Progress towards a goal', 'A number over a line', 'Rows', 'Bars', 'Columns', 'A line', 'An area', 'A donut', 'Shares of the whole',
+  'Refresh', 'Download as CSV', 'Read at',
+  'Shared widget', 'Shared widgets', 'Settings', 'Shared by', 'Share with everyone', 'Stop sharing', 'This widget is no longer shared', 'That did not work',
+  'Table columns', 'Leave empty for the list as it is. With any, it is a table of these fields.', 'Sort by', 'Leave empty for the latest first.', 'Order', 'Ascending', 'Descending',
   'Compared with', 'The period before', 'The year before', 'Leave empty for no comparison.', 'Goal', 'What it is set against. Leave empty for none.',
   'Subtitle', 'Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.',
   'Period', 'Date field', 'Leave empty for the usual date.',
   'From', 'Leave empty for no beginning.', 'Until', 'Leave empty for until now.',
   // periods
   'Series', 'Leave empty for one.',
-  'Any time', 'Today', 'Before today', 'From today on', 'This week', 'This month', 'This quarter', 'This year', 'Last month', 'Last year',
+  'Any time', 'The dashboard\'s period', 'Today', 'Before today', 'From today on', 'This week', 'This month', 'This quarter', 'This year', 'Last month', 'Last year',
   'The last 7 days', 'The last 30 days', 'The last 90 days', 'The last 12 months', 'Between two dates',
   // what a collection has without declaring it
   'How many', 'Average {what}', 'Lowest {what}', 'Highest {what}', 'Created', 'Updated', 'The latest', 'Nothing here yet',
   // on a tile
   '+ New', 'Add', 'Added', 'That could not be added.', 'Nothing recorded yet', 'Nothing to show yet',
-  '{count} in all', '{count} in another currency left out', 'Only the first {count} are counted',
+  '{count} in all', '{count} in another currency left out', '{amounts} in other currencies not drawn', 'Only the first {count} are counted',
   '{change} on the period before', 'Nothing in the period before', '{change} on the year before', 'Nothing in the year before', '{percent} of {goal}', 'by {what}', 'Yes', 'No', 'None', 'Other',
   'Each series is drawn to its own scale',
   // a tile's tone, said to whoever does not see its colour
@@ -77,6 +80,15 @@ export const STRINGS = [
   'This took longer to read than the {seconds} s it is given',
   'A widget cannot be called "{name}": {owner} has one called that',
   'Did you mean "{name}"?',
+  // the page that lists what the plugin made of the config, for whoever develops with it
+  'Widgets', 'What the plugin made of the config. Every name is written as it is typed.',
+  'Options', 'Ready-made widgets', 'Views', 'Sources',
+  'Name', 'Label', 'Kind', 'Source', 'Width', 'What it shows', 'Component', 'Format', 'How it is read',
+  'Declared', 'Discovered', 'Filters', 'Measures', 'Lists', 'Groups', 'Dates', 'Scopes',
+  'Counted by the database', 'Added up by the database', 'Read record by record', 'Worked out by a function of its own',
+  // why a measure is read record by record
+  'sums is "records"', 'the collection keeps drafts', 'the database is not Postgres', 'the collection has hooks on what is read',
+  '"{name}" is not a column the database holds as it is shown',
 ] as const
 
 /** What is counted, as it is called for one and for more of it. */

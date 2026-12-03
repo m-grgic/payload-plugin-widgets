@@ -173,7 +173,7 @@ The type is `ProblemCode`.
 | "Not available to this account" | The collection's own access control refuses the read, or the widget's or its source's [`access`](./user-widgets-and-access.md#who-sees-what) does, or `userWidgets` no longer allows it. |
 | "This widget could not be read" | In production: the log has what is wrong. |
 | `What is read with overrideAccess has to say who it is for` when the config is built | A ready-made figure or chart has `overrideAccess`, and neither it nor its source has an `access`. |
-| "Only the first 5,000 are counted" | See [limits](./limits-and-performance.md#limits). |
+| "Only the first 20,000 are counted" | See [limits](./limits-and-performance.md#limits). |
 | A drawer label still in English | The key under `i18n.translations` changed in 0.6. See the warning above, and [UPGRADING](../UPGRADING.md). |
 | A figure is one day off around midnight | Set `timeZone`: a day starts in UTC where it is left out. |
 | Hours are sixty times too many | A field with `format: 'hours'` is expected to hold minutes. |

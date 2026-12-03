@@ -3,9 +3,9 @@ import { dateProblems, figureProblems, measureAt, measureProblems, seriesProblem
 import { accessTo, readable, sourceCalled } from './options'
 import { after, weekOf } from './time'
 import { momentAt, months, timed as atMoments } from './when'
-import { fieldsIn, found as located } from './formula'
+import { at, fieldsIn, found as located } from './formula'
 import { once } from './memo'
-import { counted, countOf, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
+import { counted, countOf, currencyOf, fetched, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
 import { amountOf, sameFormat, type Aside, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
 
 // What a widget shows, read out of a source: a figure, a short list, or bars over time or by group.
@@ -48,7 +48,13 @@ export interface FigurePick extends Pick, Elevated {
   /** How it is drawn, where that asks for more to be read: a sparkline needs the figure over time. */
   as?: string
 }
-export interface ListPick extends Pick { list?: string; limit?: number }
+export interface ListPick extends Pick {
+  list?: string; limit?: number
+  /** Fields of the collection to show as the columns of a table, in place of the list's own rows: `['title', 'status', 'total']`. */
+  columns?: string[]
+  /** The field the table is sorted by, with `-` before it for the other way round; the latest first where it is left out. */
+  sort?: string
+}
 export interface ChartPick extends Pick, Elevated {
   /** One measure, or several to set side by side: each is then a series. */
   measure?: Measured | Measured[]
@@ -57,6 +63,11 @@ export interface ChartPick extends Pick, Elevated {
   every?: Every
   /** One of the source's groups to tell every bar apart by: each of the first few of its values is then a series. */
   series?: string
+  /**
+   * The currency a chart of money is drawn in: `'USD'`. Left out, it is the project's, or where no record is in
+   * that, the one most of them are in. What is in another is said under the chart, not added.
+   */
+  currency?: string
 }
 
 export interface Bar { label: string; amount: number; shown: string; href?: string }
@@ -107,6 +118,19 @@ const span = (context: Context, pick: Pick): { start: string | null; end: string
     return { start: day(pick.from), end: day(pick.to) }
   }
   return { start: null, end: null }
+}
+
+/**
+ * What a widget picks, for the period the dashboard is looked at: its own where it names one, the dashboard's where
+ * it names none or asks for it. A list is for the dashboard's only where it asks, for its rows are seldom about when.
+ */
+const ranged = <P extends Pick>(context: Context, pick: P, kind: 'figure' | 'list' | 'chart'): P => {
+  const asks = pick.period === 'dashboard'
+  if (!asks && (pick.period || pick.from || pick.to || kind === 'list' || !context.range)) return pick
+  const { period, from, to, compare, ...rest } = pick as P & { compare?: unknown }
+  // with nothing chosen it is any time, and of any time, as of what has no beginning, there is nothing before to compare
+  const begun = context.range && (context.range.period !== 'custom' || context.range.from)
+  return { ...rest, ...context.range, ...(compare && begun ? { compare } : {}) } as P
 }
 
 const named = (context: Context, source: AnySource | string): AnySource | undefined => (typeof source === 'string' ? sourceCalled(context.sources, source) : source)
@@ -306,7 +330,8 @@ const sourceName = (pick: Pick) => (typeof pick.source === 'string' ? pick.sourc
 export const readFigure = (asked: Context, pick: FigurePick): Promise<Reading & More & { tone: Tone }> =>
   bounded(asked, `a figure of ${sourceName(pick)}`, () => figureOf(asked, pick))
 
-const figureOf = async (asked: Context, pick: FigurePick): Promise<Reading & More & { tone: Tone }> => {
+const figureOf = async (asked: Context, given: FigurePick): Promise<Reading & More & { tone: Tone }> => {
+  const pick = ranged(asked, given, 'figure')
   const { source, narrowed, context, linked } = await from(asked, pick, 'figure')
   await sound(context, source, pick, 'figure')
   const measure = measureOf(context, source, pick.measure)
@@ -374,13 +399,16 @@ const figureOf = async (asked: Context, pick: FigurePick): Promise<Reading & Mor
 export const readList = (asked: Context, pick: ListPick): Promise<ListReading & { href: string }> =>
   bounded(asked, `a list of ${sourceName(pick)}`, () => listOf(asked, pick))
 
-const listOf = async (asked: Context, pick: ListPick): Promise<ListReading & { href: string }> => {
+const listOf = async (asked: Context, given: ListPick): Promise<ListReading & { href: string }> => {
+  const pick = ranged(asked, given, 'list')
   const { source, narrowed, context } = await from(asked, pick, 'list')
   await sound(context, source, pick, 'list')
   const list = source.lists?.[pick.list ?? Object.keys(source.lists ?? {})[0]]
   if (!list) throw new Misconfigured([{ text: '{source} has no list to show', vars: { source: source.slug } }])
   const { selection } = chosen(context, source, pick, list.filter, narrowed)
   const limit = Math.max(1, Math.min(20, Number(pick.limit) || 6))
+  const columns = (pick.columns ?? []).filter(column => source.columns?.[column])
+  if (columns.length) return { href: context.list(source.slug, selection.filter), ...await tableOf(context, source, selection, columns, pick.sort, limit) }
   return { href: context.list(source.slug, selection.filter), ...await list.read({ context, selection, source, limit }) }
 }
 
@@ -415,6 +443,50 @@ const called = async (context: Context, source: AnySource, field: string, keys: 
   return names
 }
 
+/** A table of the fields asked for: a row to a record, and in each column what the record says there, as the admin would say it. */
+const tableOf = async (context: Context, source: AnySource, selection: Selection, columns: string[], sort: string | undefined, limit: number): Promise<ListReading> => {
+  const by = sort && source.columns?.[sort.replace(/^-/, '')] ? sort : source.date ? `-${source.date}` : '-id'
+  const fields = context.payload.collections[source.slug as CollectionSlug].config.flattenedFields
+  const kinds = columns.map(column => located(fields, column)?.field.type ?? (source.dates?.[column] ? 'date' : 'text'))
+  // an amount is written as the measure that adds it up is, in the currency its record is in
+  const amounts = columns.map(column => (source.measures as Record<string, Measure>)[column]?.amount)
+  const select = [...new Set([...columns, ...amounts.flatMap(amount => amount?.select ?? [])])]
+  const [docs, found] = await Promise.all([
+    fetched<Record<string, unknown> & { id: number | string }>(context, source, selection, select, { limit, sort: by }),
+    counted(context, source, selection),
+  ])
+  const named = await Promise.all(columns.map((column, index) => (['select', 'radio', 'checkbox', 'relationship', 'upload'].includes(kinds[index])
+    ? called(context, source, column, [...new Set(docs.map(doc => valued(doc, column)).filter(value => value !== undefined && value !== null).map(String))])
+    : undefined)))
+  const said = (doc: Record<string, unknown>, index: number) => {
+    const value = valued(doc, columns[index])
+    if (value === undefined || value === null || value === '') return ''
+    if (named[index]) return named[index].get(String(value)) ?? String(value)
+    if (kinds[index] === 'date') return context.day(context.date(String(value)))
+    if (kinds[index] === 'number' && typeof value === 'number') {
+      const amount = amounts[index]
+      return amount?.format === 'money' ? context.money(value, currencyOf(context, amount, doc as never)) : amount?.format && context.format ? context.format(value, amount.format) : context.number(value)
+    }
+    return String(value)
+  }
+  return {
+    note: found ? context.t('{count} in all', { count: found }) : '',
+    tone: 'calm',
+    columns: columns.map(column => context.t(source.columns![column])),
+    rows: docs.map(doc => {
+      const cells = columns.map((_, index) => said(doc, index))
+      return { title: cells[0] || `#${doc.id}`, detail: cells.slice(1).filter(Boolean).join(' · '), cells, href: context.edit(source.slug, doc.id) }
+    }),
+    empty: context.t('Nothing here yet'),
+  }
+}
+
+/** What a record has in a field; of a relationship, the id of what it points at. */
+const valued = (doc: Record<string, unknown>, path: string) => {
+  const value = at(doc, path)
+  return value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
+}
+
 const MOST = 8
 const EVERY: readonly Every[] = ['day', 'week', 'month']
 /** As many bars as a chart over time draws: a day for each of a year, and no more. */
@@ -427,7 +499,8 @@ type Row = Record<string, unknown>
 export const readChart = (asked: Context, pick: ChartPick): Promise<ChartReading> =>
   bounded(asked, `a chart of ${sourceName(pick)}`, () => chartOf(asked, pick))
 
-const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> => {
+const chartOf = async (asked: Context, given: ChartPick): Promise<ChartReading> => {
+  const pick = ranged(asked, given, 'chart')
   const { source, narrowed, context, linked } = await from(asked, pick, 'chart')
   await sound(context, source, pick, 'chart')
   const picked = [pick.measure].flat()
@@ -470,7 +543,9 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
   const dims: Dim[] = [by ? { field: by } : { date, every, weekStartsOn: context.weekStartsOn }, ...(apart ? [{ field: apart }] : [])]
 
   // money is drawn in one currency; what is in another is said, not added
-  const main = context.currency.toUpperCase()
+  let main = (typeof pick.currency === 'string' && pick.currency ? pick.currency : context.currency).toUpperCase()
+  // settled by the first measure of money that is read: the others are drawn in the same
+  let settled = typeof pick.currency === 'string' && !!pick.currency
   // of a field, only what is drawn is told apart, the rest is one: the first few values, by what the first measure
   // makes of them; the other measures are told apart by the same values, to stand beside them. A date tells every
   // day or month apart.
@@ -479,11 +554,19 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
     const amount = measure.amount as Amount<Row>
     const { selection } = chosen(context, source, timed, measure.filter, narrowed)
     const tally = await tallied(context, source, selection, amount, dims, keep)
-    const over = (...which: number[]) => (amount.format === 'money' ? tally.over(...which).filter(cell => cell.currency === main) : tally.over(...which))
+    const money = amount.format === 'money'
+    const each = new Map<string, Cell[]>()
+    if (money) for (const cell of tally.over()) if (cell.count) each.set(cell.currency, [...(each.get(cell.currency) ?? []), cell])
+    // nothing in the project's own currency: a chart of the one most records are in says more than an empty one
+    if (money && !settled && each.size && !each.has(main)) main = [...each].sort(([a, one], [b, other]) => countOf(other) - countOf(one) || a.localeCompare(b))[0][0]
+    if (money) settled = true
+    const over = (...which: number[]) => (money ? tally.over(...which).filter(cell => cell.currency === main) : tally.over(...which))
     const found = countOf(over())
     return {
       measure, amount, selection, over, found, cut: tally.cut,
       left: countOf(tally.over()) - found,
+      // what the rest comes to, each in its own currency
+      others: new Map([...each].filter(([currency]) => currency !== main).map(([currency, cells]) => [currency, made(amount.how, cells)])),
       total: made(amount.how, over()),
       show: (value: number) => shown(context, amount.format, new Map([[amount.format === 'money' ? main : '', value]])),
     }
@@ -491,7 +574,10 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
   // each measure has its own records: one may count only some of them. Split by a field, the others wait for the
   // first, which says what the bars are.
   const [head, ...others] = measures as Measure[]
-  const all = by && others.length
+  const waits = others.length && !settled && (measures as Measure[]).some(measure => (measure.amount as Amount<Row>).format === 'money')
+  const all = waits && !by
+    ? [await read(head, keepOf()), ...await Promise.all(others.map(measure => read(measure, keepOf())))]
+    : by && others.length
     ? await read(head, keepOf()).then(async one => [one, ...await Promise.all(others.map(measure => read(measure, keepOf(ranking(one.amount.how, one.over(0)).slice(0, MOST).map(([key]) => key)))))])
     : await Promise.all((measures as Measure[]).map(measure => read(measure, keepOf())))
   const [first] = all
@@ -501,7 +587,9 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
   const note = [
     // of several, each says its own
     all.length > 1 ? '' : first.show(first.total),
-    left ? context.t('{count} in another currency left out', { count: left }) : '',
+    // of one measure, what the rest comes to; of several, how many records it is
+    left && all.length === 1 && first.others.size ? context.t('{amounts} in other currencies not drawn', { amounts: context.total(first.others) })
+      : left ? context.t('{count} in another currency left out', { count: left }) : '',
     // more than can be read at once: said, so the chart is not taken for all of them
     all.some(one => one.cut) ? context.t('Only the first {count} are counted', { count: context.number(recordsOf(context)) }) : '',
   ].filter(Boolean).join(' · ')

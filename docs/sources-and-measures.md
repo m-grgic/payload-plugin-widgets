@@ -144,9 +144,6 @@ widgetsPlugin({
 | `groups` | The fields it can be split by, each with what to call it. |
 | `scopes` | How to narrow it to one of something, by what that is called: `<Chart scope={{ customer: id }} />`. |
 
-A declared source is kept by the name it is given under `sources`. Renaming it leaves the widgets people set up
-with it saying they are not set up.
-
 A filter the types cannot follow, such as a path through a relationship, is given with `raw(…)`. See
 [where and dates](./where-and-dates.md#what-the-types-cannot-follow).
 

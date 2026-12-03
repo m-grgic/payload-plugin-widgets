@@ -1,3 +1,4 @@
+import { Inspector as Inspector_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
 import { ReadyWidget as ReadyWidget_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
 import { FigureWidget as FigureWidget_623eb3676384dfdef15353c711d24415 } from 'payload-plugin-widgets/rsc'
 import { SourceField as SourceField_a9f7b5e407e1a6cacba0e6141f1aa096 } from 'payload-plugin-widgets/client'
@@ -10,6 +11,7 @@ import { Donut as Donut_508915a257d8fcc86fc1ca0ffce90b73 } from '../../../compon
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "payload-plugin-widgets/rsc#Inspector": Inspector_623eb3676384dfdef15353c711d24415,
   "payload-plugin-widgets/rsc#ReadyWidget": ReadyWidget_623eb3676384dfdef15353c711d24415,
   "payload-plugin-widgets/rsc#FigureWidget": FigureWidget_623eb3676384dfdef15353c711d24415,
   "payload-plugin-widgets/client#SourceField": SourceField_a9f7b5e407e1a6cacba0e6141f1aa096,

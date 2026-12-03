@@ -84,7 +84,7 @@ test('where the database does not add up for the widgets, that is said once as P
   }
   const mongo = await start('mongoose')
   assert.equal(mongo.info.length, 1)
-  assert.match(String(mongo.info[0]), /mongoose.*at most 5000/)
+  assert.match(String(mongo.info[0]), /mongoose.*at most 20000/)
   assert.deepEqual(await start('postgres'), { info: [], warn: [], error: [] })
 })
 

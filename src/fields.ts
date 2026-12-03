@@ -1,3 +1,4 @@
+import { SHARED, SHARED_WIDGET } from './share'
 import { validations, type Field, type NumberFieldSingleValidation, type Option, type PayloadRequest, type Widget } from 'payload'
 import type { Settings } from './options'
 import { accessArgs } from './versions'
@@ -32,6 +33,12 @@ export const said = (fields: Field[], label: (english: Label) => Label): Field[]
   }
   return field as Field
 })
+
+/** The widget that stands for one somebody shared: which one is chosen in the drawer, among those whoever chooses has. */
+export const sharedWidget = (settings: Settings): Widget[] => [{
+  slug: SHARED_WIDGET, label: settings.label('Shared widget'), Component: component('SharedWidget'), minWidth: 'x-small', maxWidth: 'full',
+  fields: said([{ name: 'shared', type: 'relationship', relationTo: SHARED as never, label: 'Widget', required: true }], settings.label),
+}]
 
 export const setUp = (settings: Settings): Widget[] => {
   const { sources, label } = settings
@@ -178,6 +185,23 @@ export const setUp = (settings: Settings): Widget[] => {
           filter, ...where,
         ]),
         part('How it looks', [
+          {
+            name: 'columns', type: 'select', hasMany: true, label: 'Table columns',
+            options: choices(source => source.columns ?? {}),
+            filterOptions: ofSource as never,
+            admin: { condition: has(source => source.columns), description: 'Leave empty for the list as it is. With any, it is a table of these fields.' },
+          },
+          {
+            name: 'sort', type: 'select', label: 'Sort by',
+            options: choices(source => source.columns ?? {}),
+            filterOptions: ofSource as never,
+            admin: { condition: (data, sibling) => Array.isArray(sibling?.columns) && sibling.columns.length > 0, description: 'Leave empty for the latest first.' },
+          },
+          {
+            name: 'order', type: 'select', label: 'Order', defaultValue: 'asc',
+            options: [{ label: 'Ascending', value: 'asc' }, { label: 'Descending', value: 'desc' }],
+            admin: { condition: (data, sibling) => !!sibling?.sort },
+          },
           { name: 'limit', type: 'number', label: 'Rows', defaultValue: 6, min: 1, max: 20 },
           ...drawn('list'),
           title,

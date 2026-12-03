@@ -43,7 +43,7 @@ widgetsPlugin({
   discover,      // false: only the declared sources
   strict,        // true; false has a field that is not there only logged as Payload starts
   widgets,       // figure(…), list(…), chart(…), widget(…)
-  layout,        // { collections: true, order: 'figures', arrange }: the dashboard somebody starts with
+  layout,        // { collections: true, order: 'figures', arrange, range }: the dashboard somebody starts with
   views,         // { [name]: { kind: 'figure' | 'list' | 'chart', label, Component } }
   userWidgets,   // { kinds, sources, access } or false: what the drawer offers, and to whom
   i18n,          // { translations, plurals, translate, plural, locale }
@@ -51,9 +51,11 @@ widgetsPlugin({
   weekStartsOn,  // 1
   currency,      // 'EUR'
   format,        // (value, { style, locale, currency }) => string | undefined
+  tools,         // true; false, or { download: false }: the buttons in the head of a list and a chart
   sums,          // 'database'; 'records' to read record by record always
-  cache,         // seconds what was read is kept for; nothing is kept without it
-  limits,        // { records: 5000, groups: 1000, timeoutMs }
+  cache,         // seconds what was read is kept for, or { seconds, store } to keep it in a store of your own; nothing is kept without it
+  limits,        // { records: 20000, groups: 1000, timeoutMs }
+  inspector,     // true while developing: the page at /admin/widgets; in production true, or an access, to have it
 })
 ```
 
@@ -67,7 +69,9 @@ widgetsPlugin({
 | `views` | Ways of your own to draw a widget. | [Advanced](./advanced.md#a-view) |
 | `userWidgets` | Which widgets anybody may set up in the drawer. | [User widgets and access](./user-widgets-and-access.md#which-widgets-the-drawer-offers) |
 | `i18n`, `timeZone`, `weekStartsOn`, `currency`, `format` | How things are said. | [Below](#languages-time-and-numbers) |
+| `tools` | Whether a list and a chart can be read again and downloaded. | [Charts](./charts.md#read-again-and-downloaded) |
 | `sums`, `cache`, `limits` | What is asked of the database. | [Limits and performance](./limits-and-performance.md) |
+| `inspector` | The page at `/admin/widgets` that lists every name the plugin made of the config. There while developing, and in production only where it is asked for: `true`, or an access of your own. | [The inspector](./development.md#the-inspector) |
 
 A widget of `admin.dashboard.widgets` keeps its slug: a ready-made one may not take it.
 
@@ -92,9 +96,31 @@ widgetsPlugin({
 | `layout.collections` | `true` | `false` leaves out Payload's cards of every collection. |
 | `layout.order` | `'figures'` | `'given'` keeps the order of `widgets`, with no figures-first sorting. |
 | `layout.arrange` | | `(laid, { req }) => laid`: the last word on what somebody starts with. |
+| `layout.range` | `false` | `true` puts a choice of period above the dashboard, for the whole of it. See below. |
 
 An `admin.dashboard.defaultLayout` of the project's own is used instead of all of this; the ready-made widgets are
 then there to be added.
+
+### A period for the whole dashboard
+
+```ts
+widgetsPlugin({ layout: { range: true } })
+```
+
+A choice of period then stands above the dashboard: any time, today, this week, month, quarter or year, last month
+or year, the last 7, 30 or 90 days, the last 12 months, or between two dates. What is chosen is kept in a cookie of
+the browser, so it is each person's own and still there the next day.
+
+| A widget with | is read for |
+|---|---|
+| no `period`, a figure or a chart | the period chosen; any time where none is |
+| no `period`, a list | any time: its rows are seldom about when |
+| `period: 'dashboard'` | the period chosen, a list as well |
+| `period: 'all'`, or any other | its own |
+
+A figure with `compare` is compared where the period chosen has a beginning. On a page of your own, `RangeBar` from
+`payload-plugin-widgets/rsc` is the same choice, and `Figure`, `Records` and `Chart` heed it there too; what is
+read headless, with `readFigure` and the others, does not.
 
 ## Ready-made widgets
 
@@ -188,7 +214,18 @@ list(tasks, { label: 'My tasks', list: 'upcoming', filter: 'open' })
 | Option | | |
 | --- | --- | --- |
 | `list` | `string` | One of the source's lists. Where it is left out, the first one a declared source declares; of a collection by its slug there is one, `latest`. |
-| `limit` | `number` | How many rows. |
+| `limit` | `number` | How many rows: 6 where it is left out, 20 at most. |
+| `columns` | `string[]` | Fields of the collection: the list is then a table of them, in place of its own rows. |
+| `sort` | `string` | The field a table is sorted by, `-` before it for the other way round. The latest first where it is left out. |
+
+```ts
+list('orders', { label: 'Latest orders', columns: ['number', 'customer', 'status', 'total'], sort: '-total' })
+```
+
+A column is any field the record says in one word: a text, a number, a date, a select, a checkbox, or a
+relationship to one collection, which is said by its title. A number is written as the measure that adds it up is.
+They are found in the collection, so a source with `discover: false` has none.
+
 | `filter`, `where` | | As below. A list has no period. |
 | `as` | a view of your own | A list is drawn as rows unless a [view](./advanced.md#a-view) draws it otherwise. |
 
@@ -199,12 +236,12 @@ can say which rows are late, offer a link to a new document and a box that adds 
 
 | Option | | |
 | --- | --- | --- |
-| `label` | `string \| { [language]: string }` | Required. In English, said in the admin's other languages through [`i18n`](#languages-time-and-numbers), or given in several at once: `{ en: 'Orders', de: 'Bestellungen' }`. |
+| `label` | `string \| { [language]: string }` | What the tile is called; named after what the widget shows where it is left out. In English, said in the admin's other languages through [`i18n`](#languages-time-and-numbers), or given in several at once: `{ en: 'Orders', de: 'Bestellungen' }`. |
 | `filter` | `string` | One of a declared source's filters. |
 | `where` | a filter | Which records, as Payload filters them anywhere, typed against the collection. On top of `filter`. See [where and dates](./where-and-dates.md). |
 | `period` | see [periods](./where-and-dates.md#periods) | Which records by date. Figures and charts. |
 | `date` | field path | The date the period goes by, by its path as a source's `date` is (`sessions.createdAt`); the source's own where it is left out. |
-| `from`, `to` | `'YYYY-MM-DD'` | The first and the last day of `period: 'custom'`. Either may be left out. |
+| `from`, `to` | `'YYYY-MM-DD'` or a [moment](./where-and-dates.md#moments) | The first and the last day. Either may be left out. Given without a `period`, they are the period. See [periods](./where-and-dates.md#periods). |
 | `access` | `Access` | [Who the widget is for](./user-widgets-and-access.md#who-sees-what), as Payload asks it of a collection: `({ req }) => boolean \| Where`. Whoever its source is for where it is left out. |
 | `overrideAccess` | `boolean` | Figures and charts: [read with the server's access](./user-widgets-and-access.md#a-total-of-what-somebody-may-not-open) in place of the person's own. Needs an `access`. |
 | `home` | `boolean \| Access` | Who *starts with it* on their dashboard, where that is fewer than it is for. `false` is nobody: it is then only there to be added. |
@@ -250,17 +287,17 @@ returns nothing for is written as usual.
 
 | | |
 | --- | --- |
-| `payload-plugin-widgets` | For the Payload config, and anything else on the server: `widgetsPlugin`, `figure`, `list`, `chart`, `widget`, `source`, `count`, `sum`, `reckoned`, `rows`, `records`, `anyOf`, `selected`, `raw`, `readFigure`, `readList`, `readChart`, `Unavailable`, `Misconfigured`, `STRINGS`, `PLURALS`, `PERIODS`, `VIEWS`, and the types. It imports no component. |
+| `payload-plugin-widgets` | For the Payload config, and anything else on the server: `widgetsPlugin`, `figure`, `list`, `chart`, `widget`, `source`, `count`, `sum`, `reckoned`, `amountOf`, `rows`, `records`, `counted`, `anyOf`, `selected`, `raw`, `readFigure`, `readList`, `readChart`, `Unavailable`, `Misconfigured`, `TimedOut`, `STRINGS`, `PLURALS`, `PERIODS`, `VIEWS`, and the types. It imports no component. |
 | `payload-plugin-widgets/rsc` | Server components: `Figure`, `Records`, `Chart`, `gated`, `contextFor`, the tiles, and `FigureViewProps`, `ListViewProps`, `ChartViewProps`. See [headless](./headless.md) and [advanced](./advanced.md). |
 | `payload-plugin-widgets/client` | The client components the drawer and the tiles use. The import map points at them; there is seldom a reason to import one. |
 | `payload-plugin-widgets/advanced` | Helpers that are less settled than the rest, and may change in a minor version. See [advanced](./advanced.md#the-advanced-entry). |
 | `payload-plugin-widgets/widgets.css` | The stylesheet. |
 
 The types the root entry exports: `Options`, `Sources`, `FigureOptions`, `ListOptions`, `ChartOptions`,
-`WidgetDefinition` (what `figure`, `list`, `chart` and `widget` return), `Action`, `Home`, `CollectionHint`,
+`WidgetDefinition` (what `figure`, `list`, `chart` and `widget` return), `Action`, `Home`, `Layout`, `CacheStore`, `CollectionHint`,
 `FieldHint`, `Moment`, `Dictionary`, `Plurals`, `WidgetString`, `Problem`, `ProblemCode`, `Bar`, `ChartReading`,
 `Series`, `FigureReading`, `ListReading`, `ReadFigureOptions`, `ReadListOptions`, `ReadChartOptions`, `Source`,
-`AnySource`, `Measure`, `MeasureSpec`, `Reckoned`, `Formula`, `Test`, `Compared`, `Condition`, `Narrowing`,
+`AnySource`, `Measure`, `MeasureSpec`, `Reckoned`, `Formula`, `Test`, `Compared`, `Condition`, `Aside`, `Asked`, `Narrowing`,
 `WhereOf`, `FieldWhere`, `RawWhere`, `Filter`, `List`, `Row`, `More`, `Reading`, `Context`, `Selection`, `Period`,
-`Format`, `Label`, `Access`, `Viewer`, `View`, and the helpers `Doc`, `Fields`, `Numbers`, `Paths`, `From`, `Kind`,
+`Compare`, `Every`, `Format`, `Label`, `Access`, `Viewer`, `View`, and the helpers `Doc`, `Fields`, `Numbers`, `Paths`, `From`, `Kind`,
 `Calc`, `Amount`, `Point`, `Selected`, `Sort`, `Tone`, `Vars`.

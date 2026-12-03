@@ -2,6 +2,7 @@ import type { Access, CollectionSlug, DataFromCollectionSlug, Payload, PayloadRe
 import type { readFigure } from './data'
 import { at, isFormula, numberOf, pathsIn, type Formula } from './formula'
 import { combined, counted, countOf, currencyOf, fetched, made, MANY, recordsOf, tallied } from './tally'
+import type { CacheStore } from './store'
 import type { Moment } from './when'
 
 export { combined, counted, currencyOf, fetched, MANY }
@@ -61,6 +62,8 @@ export type { Access }
 
 export const PERIODS = [
   { label: 'Any time', value: 'all' },
+  // what the bar above the dashboard is set to (see `layout.range`); any time where it is set to nothing
+  { label: 'The dashboard\'s period', value: 'dashboard' },
   { label: 'Today', value: 'today' },
   { label: 'Before today', value: 'past' },
   { label: 'From today on', value: 'upcoming' },
@@ -112,6 +115,8 @@ export interface Context {
   currency: string
   /** What the widget was set up with. */
   data: Record<string, unknown>
+  /** The period the dashboard is looked at for, where one is chosen above it: for what names no period of its own. */
+  range?: { period: Period; from?: string; to?: string }
   /** The list view of a collection, filtered. */
   list: (slug: CollectionSlug, where?: Where) => string
   edit: (slug: CollectionSlug, id: number | string) => string
@@ -136,6 +141,8 @@ export interface Context {
   sums?: 'database' | 'records'
   /** For how many seconds what was read is kept (see `cache` in the options). */
   cache?: number
+  /** Where it is kept, where the project handed in a store of its own. */
+  store?: CacheStore
   /** How much a widget may ask of the database (see `limits` in the options): each has its default where it is left out. */
   limits?: { records?: number; groups?: number; timeoutMs?: number }
 }
@@ -258,9 +265,15 @@ export interface More {
   /** What it was over time. */
   series?: Point[]
 }
-export interface Row { title: string; detail: string; href: string; late?: boolean }
+export interface Row {
+  title: string; detail: string; href: string; late?: boolean
+  /** What it has in each of the list's `columns`, where it is drawn as a table. */
+  cells?: string[]
+}
 export interface ListReading {
   note: string; tone: Tone; rows: Row[]; empty: string; href?: string
+  /** What the columns are called, where the list was asked for as a table of fields. */
+  columns?: string[]
   /** The form for a new one, where the person looking may add one. */
   add?: { href: string; label: string }
   /** A box that adds one by a single field, its title unless said otherwise. */
@@ -461,6 +474,8 @@ export interface Source<
   date?: (keyof Doc<S> & string) | (string & {})
   /** The other dates a widget can go by instead, each with what to call it. */
   dates?: Record<string, Label>
+  /** The fields a list can show as the columns of a table, each with what to call it: found in the collection. */
+  columns?: Record<string, Label>
   filters: Record<F, Filter<S>>
   measures: Record<M, Measure<S, F>>
   lists?: Record<L, List<S, F>>

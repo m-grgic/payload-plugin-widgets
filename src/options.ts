@@ -1,7 +1,9 @@
 import type { Access, CollectionSlug, Config, Field, Payload, PayloadRequest, Where, WidgetWidth } from 'payload'
+import type { Sharing } from './share'
 import type { Layout } from './layout'
 import { sourcesOf } from './discover'
 import { once } from './memo'
+import type { CacheStore } from './store'
 import { accessArgs } from './versions'
 import type { Dictionary, Plurals } from './strings'
 import { CALCS, labelled, worded } from './types'
@@ -101,7 +103,7 @@ export interface SourceWidget extends Kept, Slots {
   overrideAccess?: boolean
   /** Of a figure's `fields`, those whoever has it may set where it reads with the server's access (see `trusted` on a figure). */
   trusted?: string[]
-  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; by?: string; series?: string; every?: Every; as?: string; compare?: Compare; goal?: number; note?: string }
+  show: { filter?: string; where?: Where; period?: Period; date?: string; from?: string; to?: string; measure?: string | Reckoned | (string | Reckoned)[]; list?: string; limit?: number; columns?: string[]; sort?: string; by?: string; series?: string; currency?: string; every?: Every; as?: string; compare?: Compare; goal?: number; note?: string }
 }
 
 /** A widget drawn by a component of the project's own: made with `widget`. */
@@ -219,7 +221,14 @@ export const figure: {
 } = (...given: Loose[]) => made('figure', ...placed(given))
 
 /** What a list takes: one of the source's lists, the first it declares where none is named. */
-export type ListOptions<S extends CollectionSlug = Loose, F extends string = string, L extends string = string> = Common & Named & Slots & { list?: L; filter?: NoInfer<F>; where?: Narrowing<NoInfer<S>>; limit?: number; as?: As<'list'> }
+export type ListOptions<S extends CollectionSlug = Loose, F extends string = string, L extends string = string> = Common & Named & Slots & { list?: L; filter?: NoInfer<F>; where?: Narrowing<NoInfer<S>>; limit?: number; as?: As<'list'>
+  /** Fields of the collection to show as the columns of a table, in place of the list's own rows: `['number', 'status', 'total']`. */
+  columns?: string[]
+  /** The field a table is sorted by, `-` before it for the other way round: `'-total'`. The latest first where it is left out. */
+  sort?: string
+  /** `'dashboard'` has the list read for the period chosen above the dashboard (see `layout.range`); any other is its own. */
+  period?: Period; date?: string; from?: string; to?: string
+}
 
 /** The first few rows of one of a source's lists, the first it declares where none is named; of a collection by its slug, its latest records. */
 export const list: {
@@ -236,8 +245,10 @@ export type ChartOptions<S extends CollectionSlug = Loose, F extends string = st
   by?: G | 'time'
   /** Over time, what a bar stands for: `'day'`, `'week'` or `'month'`. A day up to two months and a month beyond where it is left out. */
   every?: Every
-  /** Another of the source's groups to tell every bar apart by: `by: 'time', series: 'status'`. Each of the first few of its values is then a series. */
+  /** Another of the source's groups to tell every bar apart by: `by: 'time', series: 'status'`. Each of the five of its values there is most of is then a series, and the rest are one more, "Other". */
   series?: G
+  /** The currency a chart of money is drawn in: `'USD'`. The project's where it is left out, or the one most records are in where none is in that. */
+  currency?: string
   /** Bars one to a row, columns side by side, or a line: `'columns'`. */
   as?: As<'chart'>
 }
@@ -299,10 +310,10 @@ export interface Options<G extends Sources = Sources> {
    */
   layout?: Layout
   /**
-   * Ways of your own to draw a widget, by the name a widget asks for one with (`as: 'donut'`); whoever sets one up
+   * Ways of your own to draw a widget, by the name a widget asks for one with (`as: 'funnel'`); whoever sets one up
    * in its drawer is offered them under "Display".
    *
-   *   views: { donut: { kind: 'chart', label: 'A donut', Component: 'src/components/Donut.tsx#Donut' } }
+   *   views: { funnel: { kind: 'chart', label: 'A funnel', Component: 'src/components/Funnel.tsx#Funnel' } }
    */
   views?: Record<string, View>
   /** Only where the admin speaks more than English. */
@@ -337,11 +348,19 @@ export interface Options<G extends Sources = Sources> {
    */
   sums?: 'database' | 'records'
   /**
+   * The buttons in the head of a list and a chart: `refresh` reads it again, `download` hands what it shows to a
+   * spreadsheet as CSV. `false` for neither, or one of the two left out by name: `{ download: false }`.
+   */
+  tools?: boolean | { refresh?: boolean; download?: boolean }
+  /**
    * For how many seconds what a figure and a chart read is kept, for each person apart: the dashboard then asks
    * the database once for as many times as it is opened. Forgotten when a record of the collection changes.
-   * Nothing is kept where it is left out.
+   * Nothing is kept where it is left out. It is kept in the memory of the server; with a store of your own, a Redis
+   * or a KV, wherever every instance of it reaches, which is what serverless hosting needs:
+   *
+   *   cache: { seconds: 60, store: { get: key => redis.get(key), set: (key, value, seconds) => redis.set(key, value, 'EX', seconds) } }
    */
-  cache?: number
+  cache?: number | { seconds: number; store?: CacheStore }
   /** How much a widget may ask of the database. */
   limits?: Limits
   /**
@@ -350,11 +369,19 @@ export interface Options<G extends Sources = Sources> {
    * access: ({ req }) => req.user?.role === 'admin' }`. All of them for everybody where it is left out.
    */
   userWidgets?: false | UserWidgets
+  /**
+   * A page of the admin, at `/admin/widgets`, that lists what the plugin made of all this: every source with the
+   * names of its filters, measures, lists, groups and scopes, the ready-made widgets and the settled options. Names
+   * and labels only, never a record. There while developing where it is left out, and not in production; `true` to
+   * have it there as well, for whoever may use the admin, or an access of your own, asked as Payload asks one:
+   * `({ req }) => req.user?.role === 'admin'`. `false` for never.
+   */
+  inspector?: boolean | Access
 }
 
 /** How much a widget may ask of the database, so that one set up carelessly cannot hold up the rest. */
 export interface Limits {
-  /** How many records a widget reads at most where they are read one by one: 5000 where it is left out. */
+  /** How many records a widget reads at most where they are read one by one: 20000 where it is left out. */
   records?: number
   /**
    * How many values of a field a tally keeps apart at most, the rest counted together as one: 1000 where it is left
@@ -380,6 +407,13 @@ export interface UserWidgets {
   kinds?: Array<'figure' | 'list' | 'chart'>
   /** Which sources they may be of, by the name a source is given or its collection: any where it is left out. */
   sources?: string[]
+  /**
+   * Who may share a widget they set up with the others, and take one back: `({ req }) => req.user?.role === 'admin'`,
+   * or `{ access, with }` where not everybody is to have them. Nobody where it is left out, and nothing is added
+   * then. With it the plugin adds a collection, `widgets-shared`, which a database with a schema needs a migration
+   * for. A shared widget is read for whoever looks, with their access.
+   */
+  share?: Access | Sharing
 }
 
 /** How things are said to whoever makes a request. */
@@ -404,12 +438,19 @@ export interface Settings {
   /** A number as it is shown: an amount in a currency, a plain number, hours, or any other way a `Format` says. */
   format: (value: number, style: Format, locale: string, currency?: string) => string
   sums: 'database' | 'records'
+  tools: { refresh: boolean; download: boolean }
   /** In seconds; nought for nothing kept. */
   cache: number
+  /** Where it is kept, where that is not the memory of the server. */
+  store?: CacheStore
   /** Only what was given: each has its default where it is read (see `Limits`). */
   limits: Limits
   /** `false` for none; otherwise what they are kept to, nothing for all of them. */
   userWidgets: false | UserWidgets
+  /** The names of the sources that were declared; the others were found in the collections. */
+  declared: string[]
+  /** The page that lists all of this: `false` for none, `true` for whoever may use the admin, or whoever an access lets. */
+  inspector: boolean | Access
 }
 
 const fill = (text: string, vars?: Vars) => (vars ? text.replace(/\{(\w+)\}/g, (whole, key) => (key in vars ? String(vars[key]) : whole)) : text)
@@ -465,10 +506,15 @@ export const settled = (options: Options, config: Config): Settings => {
     weekStartsOn: options.weekStartsOn ?? 1,
     currency: (options.currency ?? 'EUR').toUpperCase(),
     sums: options.sums ?? 'database',
-    cache: Math.max(0, Number(options.cache) || 0),
+    tools: options.tools === false ? { refresh: false, download: false } : { refresh: true, download: true, ...(options.tools === true ? {} : options.tools) },
+    cache: Math.max(0, Number(typeof options.cache === 'object' ? options.cache?.seconds : options.cache) || 0),
+    ...(typeof options.cache === 'object' && options.cache?.store ? { store: options.cache.store } : {}),
     // what is not a number above nought is as if it were left out
     limits: Object.fromEntries(Object.entries(options.limits ?? {}).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, key === 'timeoutMs' ? Number(value) : Math.max(1, Math.floor(Number(value)))])),
     userWidgets: options.userWidgets === false ? false : options.userWidgets ?? {},
+    declared: Object.entries(options.sources ?? {}).flatMap(([name, source]) => (source && typeof source === 'object' ? [name] : [])),
+    // while developing unless it says otherwise; in production only where it is asked for
+    inspector: options.inspector ?? process.env.NODE_ENV !== 'production',
     format: (value, style, locale, currency) => {
       const own = options.format?.(value, { style, locale, ...(currency ? { currency } : {}) })
       if (own !== undefined) return own

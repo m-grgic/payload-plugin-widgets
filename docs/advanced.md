@@ -45,6 +45,8 @@ failed, the label of the submit button, and what is said once it is added.
 
 Run `payload generate:importmap` after adding one.
 
+A view of your own named like one of the plugin's for the same kind (`donut`, say) is drawn in its place.
+
 **A view may be a client component.** All it is handed is plain data, so `'use client'` at the top is enough for
 one that reacts to the pointer, or that draws with a library made for the browser. `req` is given to a server
 component only, so a client one leaves it out of its props: `Omit<ChartViewProps, 'req'>`.
@@ -53,8 +55,8 @@ component only, so a client one leaves it out of its props: `Omit<ChartViewProps
 `series` (where the chart has several) has a bar for each of those rows:
 
 ```ts
-views: { area: { kind: 'chart', label: 'An area chart', Component: 'src/components/AreaView.tsx#AreaView' } },
-widgets: [chart('orders', { slug: 'revenue-by-status', label: 'Revenue', measure: 'total', by: 'time', series: 'status', as: 'area' })],
+views: { recharts: { kind: 'chart', label: 'An area by Recharts', Component: 'src/components/AreaView.tsx#AreaView' } },
+widgets: [chart('orders', { slug: 'revenue-by-status', label: 'Revenue', measure: 'total', by: 'time', series: 'status', as: 'recharts' })],
 ```
 
 ```tsx
@@ -95,7 +97,7 @@ The tile's own classes keep it looking like the others. The numbers are already:
 - narrowed by the widget's filter and period,
 - worded (`shown`) the way the other tiles word them.
 
-`--widgets-series-1` to `--widgets-series-8` always have a colour in 0.6, so they need no fallback.
+`--widgets-series-1` to `--widgets-series-8` always have a colour, so they need no fallback.
 
 ## A widget that is all your own
 

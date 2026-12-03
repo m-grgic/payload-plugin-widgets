@@ -2,9 +2,11 @@ import React from 'react'
 import type { Where, WidgetServerProps } from 'payload'
 import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerComponent'
 import { mayUse, renamed, settingsOf } from '../options'
+import { mayShare, SHARED, sharedAs, sharedOne } from '../share'
 import { dataFor, userMay } from '../users'
-import { CALCS, type Measure, type Period, type Reckoned } from '../types'
+import { CALCS, worded, type Measure, type Period, type Reckoned } from '../types'
 import { Chart, Figure, Records } from './index'
+import { Share } from './Share'
 import { Notice } from './Tiles'
 
 // What Payload draws for a dashboard widget: the ones somebody sets up themselves (a figure, a list or a chart out
@@ -54,14 +56,54 @@ const refused = async (req: WidgetServerProps['req'], kind: 'figure' | 'list' | 
   return <Notice label={t(label)} note={t('Not available to this account')} kind="denied" />
 }
 
-export const FigureWidget = async ({ req, widgetData }: WidgetServerProps) => {
+/** Which of the shared ones a widget stands for, where it is drawn for one. */
+type Drawn = WidgetServerProps & { shared?: number | string }
+
+/**
+ * Under a widget of whoever may share: the button that shares it, or takes it back where it is shared already, as
+ * it is set now. Under a shared one, the button that takes it back. Nothing for anybody else.
+ */
+const sharing = async (req: WidgetServerProps['req'], slug: 'figure' | 'records' | 'chart', label: string, stored: Record<string, unknown>, shared?: number | string) => {
+  const settings = settingsOf(req.payload)
+  if (!await mayShare(settings, req)) return undefined
+  const { t } = wordsOf(req)
+  const id = shared ?? (await sharedAs(settings, req, slug, stored))?.id
+  const source = settings.sources[String(stored.source)]
+  const title = typeof stored.title === 'string' && stored.title.trim() ? stored.title.trim() : [t(label), source ? t(source.label ?? worded(source.slug)) : ''].filter(Boolean).join(' · ')
+  return (
+    <Share
+      api={req.payload.config.routes.api} slug={SHARED} id={id}
+      body={id === undefined ? { label: title, kind: slug, data: stored } : undefined}
+      words={{ share: t('Share with everyone'), stop: t('Stop sharing'), failed: t('That did not work') }}
+    />
+  )
+}
+
+/** One somebody shared, for whoever looks: read as their own would be, from what the drawer kept for whoever shared it. */
+export const SharedWidget = async (props: WidgetServerProps) => {
+  const { req, widgetData } = props
+  if (!req.user) return null
+  const shared = await sharedOne(settingsOf(req.payload), req, widgetData?.shared)
+  if (!shared) {
+    const { t } = wordsOf(req)
+    return widgetData?.shared
+      ? <Notice label={t('Shared widget')} note={t('This widget is no longer shared')} kind="denied" />
+      : <Notice label={t('Shared widget')} note={t('Choose what it shows: the pencil on the widget while editing the dashboard')} kind="unset" />
+  }
+  const drawn = { ...props, widgetData: shared.data, shared: shared.id }
+  if (shared.kind === 'records') return RecordsWidget(drawn)
+  if (shared.kind === 'chart') return ChartWidget(drawn)
+  return FigureWidget(drawn)
+}
+
+export const FigureWidget = async ({ req, widgetData, shared }: Drawn) => {
   const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'Figure')
   const denied = await refused(req, 'figure', 'Figure', data)
   if (denied) return denied
   return (
     <Figure
-      req={req} owned {...picked(data)} measure={measured(req, data)}
+      req={req} owned {...picked(data)} measure={measured(req, data)} after={await sharing(req, 'figure', 'Figure', widgetData!, shared)}
       compare={data.compare === 'previous' || data.compare === 'year' ? data.compare : undefined}
       goal={Number(data.goal) > 0 ? Number(data.goal) : undefined}
       note={typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined}
@@ -69,20 +111,22 @@ export const FigureWidget = async ({ req, widgetData }: WidgetServerProps) => {
   )
 }
 
-export const RecordsWidget = async ({ req, widgetData }: WidgetServerProps) => {
+export const RecordsWidget = async ({ req, widgetData, shared }: Drawn) => {
   const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'List')
   const denied = await refused(req, 'list', 'List', data)
   if (denied) return denied
-  return <Records req={req} owned {...picked(data)} list={chosen(data.list, data.source)} limit={Number(data.limit) || undefined} />
+  const columns = (Array.isArray(data.columns) ? data.columns : []).map(column => chosen(column, data.source)).filter((column): column is string => !!column)
+  const sort = chosen(data.sort, data.source)
+  return <Records req={req} owned after={await sharing(req, 'records', 'List', widgetData!, shared)} {...picked(data)} list={chosen(data.list, data.source)} limit={Number(data.limit) || undefined} columns={columns.length ? columns : undefined} sort={sort ? `${data.order === 'desc' ? '-' : ''}${sort}` : undefined} />
 }
 
-export const ChartWidget = async ({ req, widgetData }: WidgetServerProps) => {
+export const ChartWidget = async ({ req, widgetData, shared }: Drawn) => {
   const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'Chart')
   const denied = await refused(req, 'chart', 'Chart', data)
   if (denied) return denied
-  return <Chart req={req} owned {...picked(data)} measure={measured(req, data)} by={data.by === 'time' ? 'time' : chosen(data.by, data.source) ?? 'time'} series={chosen(data.series, data.source)} every={data.every === 'day' || data.every === 'week' || data.every === 'month' ? data.every : undefined} />
+  return <Chart req={req} owned after={await sharing(req, 'chart', 'Chart', widgetData!, shared)} {...picked(data)} measure={measured(req, data)} by={data.by === 'time' ? 'time' : chosen(data.by, data.source) ?? 'time'} series={chosen(data.series, data.source)} every={data.every === 'day' || data.every === 'week' || data.every === 'month' ? data.every : undefined} />
 }
 
 /** A ready-made widget: one of those the plugin was given, found by the slug it is drawn for. */

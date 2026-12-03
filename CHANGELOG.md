@@ -35,6 +35,37 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** a chart is drawn `as: 'area'`, `'donut'` or `'share'` (columns that each come to a hundred percent).
   A view of your own called `donut`, `area` or `share` is still drawn, in place of the plugin's. A line names up
   to five of its points, where it named the first and the last.
+- **Added:** `layout: { range: true }` puts a choice of period above the dashboard, for the whole of it: every
+  figure and chart that names no period of its own is read for the one chosen, and a list with
+  `period: 'dashboard'`. `period: 'all'` keeps a widget out of it. It is kept in a cookie of the browser. `RangeBar`
+  is the same choice for a page of your own.
+- **Added:** a list given `columns` is a table of those fields, sorted by `sort`:
+  `list('orders', { columns: ['number', 'status', 'total'], sort: '-total' })`. The drawer offers both.
+- **Added:** a list and a chart have two buttons in their head: one reads the tile again and says when it was
+  read, the other downloads what it shows as CSV. `tools: false`, or `{ download: false }`, leaves them out.
+- **Changed:** a view of your own called as one of the plugin's is drawn in its place; it was offered in the
+  drawer and then not drawn.
+- **Added:** `cache` takes a store of your own, a Redis or a KV, for where the memory of one server is of little
+  use: `cache: { seconds: 60, store: { get, set } }`. What is kept there is JSON as text, for each person apart as
+  before, and a record that changes has every instance forget it. A store that throws or gives no answer is
+  passed over, and said once in the log. `CacheStore` is exported; `cache: 60` is as it was.
+- **Changed:** where the database does not add up (MongoDB, SQLite, and what Postgres cannot), records are read
+  a thousand at a time and added up as they come: the server holds a batch, not all of them. `limits.records` is
+  20,000 where it is left out, up from 5,000, and where it is reached it is the newest records that are counted.
+  With `limits.timeoutMs`, a widget that has run out of time asks for no further batch.
+- **Added:** the inspector, a page at `/admin/widgets` that lists what the plugin made of the config: every source
+  with the names of its filters, measures, lists, groups, dates and scopes, the ready-made widgets, the views and
+  the settled options, each written as it is typed. A measure says whether the database adds it up or its records
+  are read, and why. It is there while developing; in production only where `inspector` is `true`, or an access
+  of your own. Write the import map again once (`payload generate:importmap`); `@payloadcms/next` is now a peer
+  dependency.
+- **Added:** a chart of money takes the `currency` it is drawn in, and where no record is in the project's it is
+  drawn in the one most are in. Under it, what the rest comes to is said in each currency, where it said how many
+  records were left out.
+- **Added:** `userWidgets.share` says who may share a widget they set up with the others, and take it back:
+  `share: ({ req }) => req.user?.role === 'admin'`, or `{ access, with }` where not everybody is to have them. A
+  shared widget is on the dashboard the others start with, and offered in the drawer as "Shared widget"; it is read
+  for whoever looks, with their access. It adds the collection `widgets-shared`, and nothing where it is left out.
 - **Added:** every tile is a container: in a narrow cell a bar goes under its label, a row's detail under its
   title and a donut over its parts. The stylesheet heeds `prefers-reduced-motion`, `forced-colors` and print.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.

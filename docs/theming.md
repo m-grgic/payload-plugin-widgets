@@ -65,6 +65,9 @@ Their names stay the same:
 | `.widgets-columns` | with `__bar`, `__label` |
 | `.widgets-line` | with `__plot`, `__stroke`, `__area`, `__zero`, `__point`, `__dot`, `__labels`; `.widgets-line--spark` under a figure |
 | `.widgets-donut` | with `__slice`, `__parts`, `__share` |
+| `.widgets-range` | the choice of period above the dashboard, with `__period` and `__day` |
+| `.widgets-share` | with `__button` and `__said`, under a widget of whoever may share it |
+| `.widgets-table` | a list as a table; `.widgets-tools` with `__item`, the buttons in a head |
 | `.widgets-scale` | with `__tick`: what the top of columns or a line comes to, and nought |
 | `.widgets-tip` | with `__label`, `__value`, `__mark`: what a column or a point comes to, on the pointer and on focus |
 | `.widgets-legend` | with `__mark`, `__total`, `__note` |

@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react'
 import { Link } from '@payloadcms/ui'
 import { QuickAdd } from './QuickAdd'
+import { Tools, type ToolWords } from './Tools'
 import '../widgets.css'
 
 // The figures and short lists a widget is drawn as, on the dashboard and wherever else something is summed up.
@@ -16,6 +17,18 @@ export interface Slots {
   /** What the tile is found by in a stylesheet: `[data-widget='open-tasks']`. A ready-made widget is given its slug. */
   name?: string
 }
+
+/**
+ * The buttons in the head of a list and a chart: to read it again and to download what it shows. Drawn where this
+ * is given; `at` is when it was read, `refresh` and `download` leave one out where they are false.
+ */
+export interface Tooled { at?: string; refresh?: boolean; download?: boolean; words?: ToolWords }
+
+/** What a file is called after: the letters and figures of a label, with a dash between. */
+const fileOf = (label: string) => label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'widget'
+
+const Tooling = ({ tools, label, rows }: { tools?: Tooled; label: string; rows: () => (string | number)[][] }) =>
+  tools ? <Tools file={fileOf(label)} at={tools.at} refresh={tools.refresh !== false} rows={tools.download === false ? undefined : rows()} words={tools.words} /> : null
 
 /** What a stylesheet tells a tile by. */
 const marks = (kind: string, tone: Tone, name?: string, view?: string) => ({ 'data-kind': kind, 'data-tone': tone, ...(view ? { 'data-view': view } : {}), ...(name ? { 'data-widget': name } : {}) })
@@ -44,7 +57,9 @@ export interface TileContent {
 }
 
 export interface ListContent {
-  label: string; note: string; tone: Tone; href: string; rows: { title: string; detail: string; href: string; late?: boolean }[]; empty: string
+  label: string; note: string; tone: Tone; href: string; rows: { title: string; detail: string; href: string; late?: boolean; cells?: string[] }[]; empty: string
+  /** What the columns are called: with it the rows are drawn as a table, of what each has in `cells`. */
+  columns?: string[]
   /** The form for a new one, where the person looking may add one. */
   add?: { href: string; label: string }
   /** A box that adds one by a single field, its title unless said otherwise. */
@@ -127,17 +142,34 @@ export const Notice = ({ label, note, name, kind }: { label: string; note: strin
  * API route; `words` are what the link to a new one, the button of a quick add, its having added one and its failing
  * say, in the language of whoever looks.
  */
-export const ListTile = ({ label, note, tone, href, rows, empty, add, quick, api, words, action, after, name }: ListContent & Slots & { api: string; words?: { add?: string; failed?: string; submit?: string; added?: string } & Toned }) => (
-  <section className="widgets-tile widgets-tile--plain" {...marks('list', tone, name)}>
+export const ListTile = ({ label, note, tone, href, rows, empty, columns, add, quick, api, words, action, after, name, tools }: ListContent & Slots & { api: string; words?: { add?: string; failed?: string; submit?: string; added?: string } & Toned; tools?: Tooled }) => (
+  <section className="widgets-tile widgets-tile--plain" {...marks('list', tone, name, columns ? 'table' : undefined)}>
     <div className="widgets-tile__head">
       <Link href={href}>
         <span className="widgets-tile__label">{label}<Spoken tone={tone} words={words} /></span>
         <span className="widgets-tile__note">{note}</span>
       </Link>
       <Extra action={action} />
+      <Tooling tools={tools} label={label} rows={() => (!rows.length ? [] : columns ? [columns, ...rows.map(row => row.cells ?? [])] : [[label, note], ...rows.map(row => [row.title, row.detail])])} />
       {add ? <Link className="widgets-tile__action" href={add.href} aria-label={add.label} title={add.label}>{words?.add ?? '+ New'}</Link> : null}
     </div>
-    {rows.length ? (
+    {rows.length && columns ? (
+      <div className="widgets-table">
+        <table>
+          <thead>
+            <tr>{columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                {/* the first of a row leads to the record, and says which it is */}
+                {(row.cells ?? []).map((cell, at) => (at ? <td key={at}>{cell}</td> : <th key={at} scope="row"><Link href={row.href}>{cell || '—'}</Link></th>))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : rows.length ? (
       <ul className="widgets-tile__rows">
         {rows.map((row, index) => (
           <li key={index}>
@@ -500,7 +532,8 @@ const Legend = ({ many, apart }: { many: Many; apart?: string }) => (
  * measures, or one told apart by a second group, are drawn each in its own colour and named under the head. What
  * goes below nothing is drawn down from it. `words` are what it says in the language of whoever looks.
  */
-export const ChartTile = ({ label, note, href, bars, empty, series, stacked, action, after, name, as = 'bars', words }: ChartContent & Slots & {
+export const ChartTile = ({ label, note, href, bars, empty, series, stacked, action, after, name, as = 'bars', words, tools }: ChartContent & Slots & {
+  tools?: Tooled
   as?: 'bars' | 'columns' | 'line' | 'area' | 'donut' | 'share'
   /** `apart`: said under the legend where the series are each drawn to their own scale. */
   words?: { apart?: string }
@@ -524,6 +557,8 @@ export const ChartTile = ({ label, note, href, bars, empty, series, stacked, act
       <div className="widgets-tile__head">
         {href ? <Link href={href}>{head}</Link> : <div>{head}</div>}
         <Extra action={action} />
+        {/* the amounts as they are, not as they are said: a spreadsheet adds them up */}
+        <Tooling tools={tools} label={label} rows={() => (bars.length ? [['', ...(many ? many.map(one => one.label) : [label])], ...bars.map((bar, index) => [bar.label, ...(many ? many.map(one => one.bars[index]?.amount ?? 0) : [bar.amount])])] : [])} />
       </div>
       {!bars.length || !spanOf(scales.all) ? <span className="widgets-tile__note">{empty}</span> : (
         <>

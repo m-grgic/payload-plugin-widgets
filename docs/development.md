@@ -17,6 +17,36 @@ DATABASE_URI=postgres://postgres:postgres@127.0.0.1:5432/widgets_demo pnpm dev
 
 See [`dev/README.md`](../dev/README.md).
 
+## The inspector
+
+`/admin/widgets` lists what the plugin made of the config, so that no name has to be guessed. Every name is
+written as it is typed, and a click picks all of it up:
+
+- the options as they were settled: `timeZone`, `weekStartsOn`, `currency`, `sums`, `cache`, `limits`, `tools`
+  and `userWidgets`;
+- the ready-made widgets, each with its slug, its kind, its source, its width and what it shows, and the `views`;
+- every source, declared or discovered, with its collection, its `date` and `aliases`, and the names of its
+  filters, measures, lists, groups, dates and scopes.
+
+A measure also says how it is read: counted or added up by the database, or read record by record, with why
+(`sums: 'records'`, drafts, a database that is not Postgres, a hook on what is read, a field the database does
+not hold as it is shown). That is said of the measure by itself. A chart that splits it by a field the database
+does not hold reads the records all the same.
+
+It tells names and labels, never a record. A widget's `where` is shown as `{ … }`.
+
+The page is there while developing, and not in production unless `inspector` asks for it:
+
+```ts
+widgetsPlugin({ inspector: true })                                      // whoever may use the admin
+widgetsPlugin({ inspector: ({ req }) => req.user?.role === 'admin' })   // whoever the access lets
+widgetsPlugin({ inspector: false })                                     // never
+```
+
+Anybody else is told there is no such page. Its component is `payload-plugin-widgets/rsc#Inspector`, so the
+import map is written again once after upgrading: `payload generate:importmap`. A view of your own under
+`admin.components.views.widgets` is kept in its place.
+
 ## What the database test compares
 
 `test/database.test.ts` compares what the database adds up with what the records come to, for the same widgets.

@@ -113,10 +113,13 @@ latest 3.x, on Next.js 15.4 and 16, and on Node 22 and 24.
 
 ## More
 
+- [Cheat sheet](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/cheat-sheet.md): every option
+  on one page.
+- [Recipes](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/recipes.md): short pieces to copy.
 - [CHANGELOG](https://github.com/m-grgic/payload-plugin-widgets/blob/main/CHANGELOG.md): what changed in each
   version.
 - [UPGRADING](https://github.com/m-grgic/payload-plugin-widgets/blob/main/UPGRADING.md): what to change when moving
-  to a new minor version, such as 0.5 to 0.6.
+  to a new minor version, such as 0.6 to 0.7.
 - [SECURITY](https://github.com/m-grgic/payload-plugin-widgets/blob/main/SECURITY.md): how to report a security
   problem.
 - [CONTRIBUTING](https://github.com/m-grgic/payload-plugin-widgets/blob/main/CONTRIBUTING.md), and

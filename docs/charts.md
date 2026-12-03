@@ -12,7 +12,7 @@ chart('orders', { label: 'Orders by status', by: 'status', period: 'year' })
 | `measure` | as of a [figure](./configuration.md#figures), or several | What is drawn. How many there are where it is left out. Several are a series each: `['revenue', 'count']`. |
 | `by` | `'time'` or a group | Over time, or split by a select, a checkbox or a relationship of the collection. A select gives the labels of its options, a relationship the titles of what it points at. |
 | `every` | `'day' \| 'week' \| 'month'` | Over time, what a bar stands for. A week starts on the day `weekStartsOn` says. |
-| `series` | a group | A series for each of what is in another field: every bar told apart by it. The five there is most of, and the rest as one. |
+| `series` | a group | A series for each of what is in another field: every bar told apart by it. The five there is most of, and the rest as one more, "Other". |
 | `as` | `'bars' \| 'columns' \| 'line' \| 'area' \| 'donut' \| 'share'` or a view of your own | Bars one to a row where it is left out. See [the ways it is drawn](#the-ways-it-is-drawn). |
 
 It also takes what [every ready-made widget takes](./configuration.md#what-all-of-them-take): `filter`, `where`,
@@ -49,6 +49,18 @@ amount. Other measures than the first are drawn for the first one's eight bars.
 ## Reading a chart
 
 No script draws anything.
+
+## Read again and downloaded
+
+A chart and a list have two buttons in their head. One reads the tile again, and says on the pointer when it was
+read. The other downloads what the tile shows as CSV: a chart's amounts as the numbers they are, a list's rows as
+they are said. Nothing is asked of the server for it, so nobody downloads what they were not shown.
+
+```ts
+widgetsPlugin({ tools: { download: false } })   // or `tools: false` for neither
+```
+
+A tile of your own has them with `tools`: `<ChartTile … tools={{ at: new Date().toISOString() }} />`.
 
 ## The ways it is drawn
 

@@ -535,7 +535,26 @@ export interface FigureWidget {
         )
       | null;
     calc?: ('sum' | 'avg' | 'min' | 'max') | null;
-    period?: ('all' | 'today' | 'past' | 'upcoming' | 'month' | 'year' | 'last30' | 'last12' | 'custom') | null;
+    period?:
+      | (
+          | 'all'
+          | 'dashboard'
+          | 'today'
+          | 'past'
+          | 'upcoming'
+          | 'week'
+          | 'month'
+          | 'quarter'
+          | 'year'
+          | 'lastMonth'
+          | 'lastYear'
+          | 'last7'
+          | 'last30'
+          | 'last90'
+          | 'last12'
+          | 'custom'
+        )
+      | null;
     /**
      * Leave empty for the usual date.
      */
@@ -565,7 +584,7 @@ export interface FigureWidget {
     /**
      * Leave empty for no comparison.
      */
-    compare?: 'previous' | null;
+    compare?: ('previous' | 'year') | null;
     as?: ('number' | 'progress' | 'sparkline') | null;
     /**
      * What it is set against. Leave empty for none.
@@ -604,6 +623,67 @@ export interface RecordsWidget {
       | number
       | boolean
       | null;
+    /**
+     * Leave empty for the list as it is. With any, it is a table of these fields.
+     */
+    columns?:
+      | (
+          | 'orders.number'
+          | 'orders.customer'
+          | 'orders.status'
+          | 'orders.total'
+          | 'orders.placedAt'
+          | 'orders.createdAt'
+          | 'orders.updatedAt'
+          | 'users.name'
+          | 'users.createdAt'
+          | 'users.updatedAt'
+          | 'customers.name'
+          | 'customers.country'
+          | 'customers.since'
+          | 'customers.createdAt'
+          | 'customers.updatedAt'
+          | 'tasks.title'
+          | 'tasks.status'
+          | 'tasks.priority'
+          | 'tasks.dueDate'
+          | 'tasks.assignee'
+          | 'tasks.estimate'
+          | 'tasks.createdAt'
+          | 'tasks.updatedAt'
+        )[]
+      | null;
+    /**
+     * Leave empty for the latest first.
+     */
+    sort?:
+      | (
+          | 'orders.number'
+          | 'orders.customer'
+          | 'orders.status'
+          | 'orders.total'
+          | 'orders.placedAt'
+          | 'orders.createdAt'
+          | 'orders.updatedAt'
+          | 'users.name'
+          | 'users.createdAt'
+          | 'users.updatedAt'
+          | 'customers.name'
+          | 'customers.country'
+          | 'customers.since'
+          | 'customers.createdAt'
+          | 'customers.updatedAt'
+          | 'tasks.title'
+          | 'tasks.status'
+          | 'tasks.priority'
+          | 'tasks.dueDate'
+          | 'tasks.assignee'
+          | 'tasks.estimate'
+          | 'tasks.createdAt'
+          | 'tasks.updatedAt'
+        )
+      | null;
+    order?: ('asc' | 'desc') | null;
     limit?: number | null;
     /**
      * Leave empty to have it named after what it shows.
@@ -674,7 +754,26 @@ export interface ChartWidget {
           | 'tasks.assignee'
         )
       | null;
-    period?: ('all' | 'today' | 'past' | 'upcoming' | 'month' | 'year' | 'last30' | 'last12' | 'custom') | null;
+    period?:
+      | (
+          | 'all'
+          | 'dashboard'
+          | 'today'
+          | 'past'
+          | 'upcoming'
+          | 'week'
+          | 'month'
+          | 'quarter'
+          | 'year'
+          | 'lastMonth'
+          | 'lastYear'
+          | 'last7'
+          | 'last30'
+          | 'last90'
+          | 'last12'
+          | 'custom'
+        )
+      | null;
     /**
      * Leave empty for the usual date.
      */
@@ -701,7 +800,11 @@ export interface ChartWidget {
      * Leave empty for until now.
      */
     to?: string | null;
-    as?: ('bars' | 'columns' | 'line' | 'donut') | null;
+    /**
+     * Only over time. Leave empty for a day up to two months, a month beyond.
+     */
+    every?: ('day' | 'week' | 'month') | null;
+    as?: ('bars' | 'columns' | 'line' | 'area' | 'share' | 'donut') | null;
     /**
      * Leave empty to have it named after what it shows.
      */

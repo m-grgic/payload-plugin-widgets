@@ -1,5 +1,6 @@
 import type { PayloadRequest, WidgetInstance, WidgetWidth } from 'payload'
 import { startsWith, type Settings, type Widget } from './options'
+import { sharedLayout } from './share'
 
 // The dashboard somebody starts with: which of the ready-made widgets, how wide and in what order.
 
@@ -15,6 +16,12 @@ export interface Layout {
    * `'given'` keeps the order of `widgets` as it is. `'figures'` where it is left out.
    */
   order?: 'figures' | 'given'
+  /**
+   * A choice of period above the dashboard, for the whole of it: every figure and chart that names no period of
+   * its own is read for the one chosen, and so is a list with `period: 'dashboard'`. `period: 'all'` keeps a
+   * widget out of it. Left out, there is none.
+   */
+  range?: boolean
   /**
    * The last word: given what the plugin laid out for whoever asks, returns what they start with.
    *
@@ -49,6 +56,8 @@ export const layoutFor = async (settings: Settings, req: PayloadRequest): Promis
   })
   const laid = [
     ...(order === 'given' ? mine : [...mine.filter(small), ...mine.filter(widget => !small(widget))]).map(placed),
+    // what was shared with them, after the project's own
+    ...await sharedLayout(settings, req),
     ...(collections ? [{ widgetSlug: 'collections', width: 'full' }] : []),
     // the slugs are checked against the generated types, which are made from this very list
   ] as WidgetInstance[]

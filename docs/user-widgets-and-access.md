@@ -32,15 +32,18 @@ The settings are under three headings. A list has no "When".
 | Group by | chart | Time, or one of the source's groups. |
 | Series | chart | Another of the source's groups to tell every bar apart by. |
 | **When** | | |
-| Period | figure, chart | Any time, today, before today, from today on, this month, this year, the last 30 days, the last 12 months, or between two dates. |
+| Period | figure, chart | Any time, the dashboard's period (what is chosen above the dashboard, with `layout.range`), today, before today, from today on, this week, this month, this quarter, this year, last month, last year, the last 7, 30 or 90 days, the last 12 months, or between two dates. |
 | Date field | figure, chart | Which date the period goes by, where the source has more than one. |
 | From, Until | figure, chart | The two dates of "Between two dates". Either may be left open. |
-| Compared with | figure | The period before. Only offered for a period that has a beginning. |
+| Compared with | figure | The period before, or the year before: the same days a year earlier. Only offered for a period that has a beginning. |
+| Interval | chart | What a bar stands for over time: a day, a week or a month. Empty is a day up to two months, a month beyond. Only offered for a chart over time. |
 | **How it looks** | | |
-| Display | all | A number, progress or a sparkline; bars, columns or a line; and any view the project added. |
+| Display | all | A number, progress or a sparkline; bars, columns, a line, an area, a donut or shares of the whole; and any view the project added. |
 | Goal | figure | What the figure is set against. Progress is refused without one. |
 | Subtitle | figure | What the note says, in place of the usual. |
-| Rows | list | |
+| Table columns | list | Fields of the collection. With any, the list is a table of them; empty, it is the list as it is. |
+| Sort by, Order | list | The column a table is sorted by, and which way. Empty is the latest first. |
+| Rows | list | How many rows: 6 unless it says otherwise, 20 at most. |
 | Title | all | What the tile is called. Empty, it is named after what it shows ("Orders · Sold · Revenue"). |
 
 A click on a figure or on a bar leads to the collection's list view, filtered to exactly the records it counted.
@@ -73,10 +76,59 @@ widgetsPlugin({ userWidgets: false })                             // none; the r
 | `kinds` | Which of `'figure'`, `'list'` and `'chart'` are offered. All three where it is left out. |
 | `sources` | Which sources they may be of. Any where it is left out. |
 | `access` | Who may have them: a Payload `Access`, so one a collection already has can be given as it is. A `Where` it answers with counts as a yes. One that throws is a no. |
+| `share` | Who may share one with the others: see [below](#sharing-a-widget). Nobody where it is left out. |
 
 `kinds` and `sources` narrow what the drawer offers. All three are asked again on every request, `access` once a
 request. A widget set up before something was taken away says "Not available to this account", and shows nothing
 of it.
+
+## Sharing a widget
+
+A widget somebody set up is on their dashboard alone. With `share`, those it names can hand one to the others:
+
+```ts
+widgetsPlugin({
+  userWidgets: {
+    share: ({ req }) => req.user?.role === 'admin',
+  },
+})
+
+// not with everybody
+userWidgets: {
+  share: {
+    access: ({ req }) => req.user?.role === 'admin',
+    with: ({ req }) => req.user?.role !== 'guest',
+  },
+}
+```
+
+| | |
+| --- | --- |
+| `access` | Who may share a widget and take one back: a Payload `Access`. `share` given a function is this. |
+| `with` | Who has the shared ones. Everybody signed in where it is left out. A `Where` it answers with is held against the shared widgets. |
+
+Nobody shares where `share` is left out, and nothing is added. With it the plugin adds a collection,
+`widgets-shared`: a database with a schema, Postgres or SQLite, needs a migration for it, and the generated types
+are to be made again.
+
+Whoever may share has "Share with everyone" under each widget they set up, outside editing the dashboard. It keeps
+the widget as it is set at that moment. A widget changed afterwards is not the shared one any more: take the
+shared one back and share again. "Stop sharing" is under a widget that is shared as it stands, and under the shared
+one itself, for whoever may share. The shared widgets are also a collection of the admin, where one can be renamed or
+deleted.
+
+A shared widget reaches the others in two ways:
+
+- It is on the dashboard somebody starts with, after the ready-made ones, and comes back with "Reset layout". As
+  many as 24 are, the oldest first.
+- Somebody who has arranged their dashboard already keeps it as it is. They add a "Shared widget" in the drawer and
+  choose which.
+
+A project with a `defaultLayout` of its own in `admin.dashboard` has only the second.
+
+It is read for whoever looks, never for whoever shared it: with their access to the collection, and under
+`kinds`, `sources` and `access` as a widget of their own would be. What is kept of it is what the drawer kept, and is
+believed no more than that. One that is taken back says "This widget is no longer shared" where it still stands.
 
 ## Who sees what
 

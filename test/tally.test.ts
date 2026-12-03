@@ -5,7 +5,7 @@ import { contextFor } from '../src/context'
 import { widgetsPlugin } from '../src/index'
 import { readChart, readFigure } from '../src/read'
 import { weekOf } from '../src/time'
-import { counted, fetched, forgotten, made, MANY, tallied, type Cell } from '../src/tally'
+import { BATCH, counted, fetched, forgotten, made, MANY, tallied, TimedOut, type Cell } from '../src/tally'
 import { amountOf, Selection, type AnySource, type Context } from '../src/types'
 
 const cell = (keys: string[], count: number, sum: number, min: number, max: number): Cell => ({ keys, currency: '', count, sum, min, max })
@@ -108,10 +108,13 @@ const many = (length: number, more: Partial<AnySource> = {}) => {
   const docs = Array.from({ length }, (_, index) => ({ id: index + 1, total: 1 }))
   const answer = async (args: Record<string, unknown>) => {
     asked.push(args)
-    return { docs: docs.slice(0, Number(args.limit) || docs.length), totalDocs: docs.length }
+    // the latest first and on from an id, as a batch is asked for
+    const before = (args.where as { and?: { id?: { less_than?: number } }[] } | undefined)?.and?.[1]?.id?.less_than
+    const found = (args.sort === '-id' ? [...docs].reverse() : docs).filter(doc => before === undefined || doc.id < before)
+    return { docs: found.slice(0, Number(args.limit) || found.length), totalDocs: docs.length }
   }
   const context = { ...reading().context, payload: { find: answer, count: answer, db: { name: 'mongoose' } } } as unknown as Context
-  return { context, asked, from: { ...source, ...more } as AnySource }
+  return { context, asked, docs, from: { ...source, ...more } as AnySource }
 }
 
 test('as many records as are read at once are all of them; one more is not', async () => {
@@ -119,7 +122,10 @@ test('as many records as are read at once are all of them; one more is not', asy
   const all = await tallied(exactly.context, exactly.from, new Selection(), amountOf('total', 'number', 'sum'))
   assert.equal(all.cut, false)
   assert.equal(made('sum', all.over()), MANY)
-  assert.equal(exactly.asked[0].limit, MANY + 1)
+  // a batch at a time, and at the end one more to tell whether that was all
+  assert.equal(exactly.asked[0].limit, BATCH)
+  assert.equal(exactly.asked.length, MANY / BATCH + 1)
+  assert.equal(exactly.asked.at(-1)?.limit, 1)
 
   const more = many(MANY + 1)
   const some = await tallied(more.context, more.from, new Selection(), amountOf('total', 'number', 'sum'))
@@ -129,9 +135,65 @@ test('as many records as are read at once are all of them; one more is not', asy
   assert.equal((await fetched(more.context, more.from, new Selection(), ['total'])).length, MANY)
 })
 
+test('records are read a batch at a time, each on from the id the one before ended at, as whoever asks', async () => {
+  const { context, asked, from, docs } = many(2 * BATCH + 300)
+  // fractions, so that adding them up in batches would show
+  docs.forEach((doc, index) => (doc.total = index % 7 / 10))
+  const where = { total: { greater_than_equal: 0 } }
+  const read = await tallied(context, from, new Selection([[where]]), amountOf('total', 'number', 'sum'))
+  assert.equal(read.cut, false)
+  assert.deepEqual(asked.map(args => args.limit), [BATCH, BATCH, BATCH])
+  assert.deepEqual(asked.map(args => (args.where as { and?: { id?: { less_than?: number } }[] }).and?.[1]?.id?.less_than), [undefined, BATCH + 301, 301])
+  for (const args of asked) {
+    // what the widget shows is still asked for, with only the field that is added up, and never past anybody's access
+    assert.match(JSON.stringify(args.where), /"greater_than_equal":0/)
+    assert.deepEqual(args.select, { total: true })
+    assert.equal(args.sort, '-id')
+    assert.equal(args.pagination, false)
+    assert.equal(args.overrideAccess, false)
+    assert.deepEqual(args.user, { id: 7, collection: 'users' })
+  }
+  // every record once, added in the order they came
+  const [all] = read.over()
+  assert.equal(all.count, docs.length)
+  assert.equal(all.sum, [...docs].reverse().reduce((sum, doc) => sum + doc.total, 0))
+})
+
+test('limits.records is where the batches stop, and the tally says there were more', async () => {
+  const { context, asked, from } = many(3 * BATCH)
+  const capped = { ...context, limits: { records: 2 * BATCH + 500 } }
+  const read = await tallied(capped, from, new Selection(), amountOf('total', 'number', 'sum'))
+  assert.equal(read.cut, true)
+  assert.equal(made('sum', read.over()), 2 * BATCH + 500)
+  assert.deepEqual(asked.map(args => args.limit), [BATCH, BATCH, 501])
+  // as many as there are is all of them
+  const exactly = many(3 * BATCH)
+  const whole = await tallied({ ...exactly.context, limits: { records: 3 * BATCH } }, exactly.from, new Selection(), amountOf('total', 'number', 'sum'))
+  assert.equal(whole.cut, false)
+  assert.equal(made('sum', whole.over()), 3 * BATCH)
+})
+
+test('no further batch is asked for once a widget has been reading for longer than limits.timeoutMs', async () => {
+  const { context, asked, from } = many(5 * BATCH)
+  const find = context.payload.find as unknown as (args: unknown) => Promise<unknown>
+  const slow = { ...context, limits: { timeoutMs: 20 }, payload: { ...context.payload, find: (args: unknown) => new Promise(resolve => setTimeout(() => resolve(find(args)), 30)) } } as unknown as Context
+  await assert.rejects(tallied(slow, from, new Selection(), amountOf('total', 'number', 'sum')), TimedOut)
+  assert.equal(asked.length, 1)
+})
+
+test('a collection with drafts is read at once, its latest versions having no id of their own to go on from', async () => {
+  const drafts = many(2 * BATCH + 1, { draft: true })
+  const read = await tallied({ ...drafts.context, limits: { records: 2 * BATCH } }, drafts.from, new Selection(), amountOf('total', 'number', 'sum'))
+  assert.equal(read.cut, true)
+  assert.equal(drafts.asked.length, 1)
+  assert.equal(drafts.asked[0].limit, 2 * BATCH + 1)
+  assert.equal(drafts.asked[0].sort, undefined)
+  assert.equal(drafts.asked[0].draft, true)
+})
+
 test('a collection with drafts is counted, however many there are, as the admin lists them', async () => {
-  const drafts = many(12000, { draft: true })
-  assert.equal(await counted(drafts.context, drafts.from, new Selection()), 12000)
+  const drafts = many(MANY + 1, { draft: true })
+  assert.equal(await counted(drafts.context, drafts.from, new Selection()), MANY + 1)
   assert.equal(drafts.asked.length, 1)
   assert.equal(drafts.asked[0].draft, true)
   assert.equal(drafts.asked[0].limit, 1)

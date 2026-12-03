@@ -16,6 +16,11 @@ const series = [
   { key: 'b', label: 'B', total: '60', bars: [{ label: 'Jan', amount: 20, shown: '20' }, { label: 'Feb', amount: 5, shown: '5' }, { label: 'Mar', amount: 35, shown: '35' }] },
 ]
 
+test('what a tile shows is downloaded as a spreadsheet reads it, and nothing in it is worked out as a formula', { skip: !styled && 'needs module.registerHooks (Node 22.15)' }, async () => {
+  const { csvOf } = await import('../src/components/Tools')
+  assert.equal(csvOf([['', 'Sold'], ['Jan, "early"', 30], ['=SUM(A1)', -4]]), '\uFEFF,Sold\r\n"Jan, ""early""",30\r\n\'=SUM(A1),-4\r\n')
+})
+
 test('a chart is drawn as a donut, as shares and as an area, and the nearest way where it cannot be', { skip: !styled && 'needs module.registerHooks (Node 22.15)' }, async () => {
   const { ChartTile } = await import('../src/components/Tiles')
   const drawn = (props: Record<string, unknown>) => renderToStaticMarkup(React.createElement(ChartTile, { label: 'Sold', note: '', empty: 'None', bars, ...props } as never))
