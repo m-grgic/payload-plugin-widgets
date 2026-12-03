@@ -21,7 +21,7 @@ export const STRINGS = [
   'Calculation', 'Added up', 'On average', 'The lowest', 'The highest',
   'Group by', 'Over time',
   'Interval', 'Day', 'Week', 'Month', 'Only over time. Leave empty for a day up to two months, a month beyond.',
-  'Display', 'A number', 'Progress towards a goal', 'A number over a line', 'Rows', 'Bars', 'Columns', 'A line',
+  'Display', 'A number', 'Progress towards a goal', 'A number over a line', 'Rows', 'Bars', 'Columns', 'A line', 'An area', 'A donut', 'Shares of the whole',
   'Compared with', 'The period before', 'The year before', 'Leave empty for no comparison.', 'Goal', 'What it is set against. Leave empty for none.',
   'Subtitle', 'Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.',
   'Period', 'Date field', 'Leave empty for the usual date.',

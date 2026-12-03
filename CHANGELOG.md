@@ -32,6 +32,9 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** a filter's `note` says how many of what it counts are in another filter, with nothing to work out:
   `note: { count: 'fresh', some: '{count} not contacted yet', none: 'All contacted', tone: 'warn' }`.
 - **Added:** `counted`, `amountOf` and `Selection` are exported from the package itself.
+- **Added:** a chart is drawn `as: 'area'`, `'donut'` or `'share'` (columns that each come to a hundred percent).
+  A view of your own called `donut`, `area` or `share` is still drawn, in place of the plugin's. A line names up
+  to five of its points, where it named the first and the last.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0

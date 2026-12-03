@@ -78,7 +78,7 @@ your `payload-types.ts`. The config checks them again as it is built.
   [Configuration](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/configuration.md),
   [where and dates](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/where-and-dates.md),
   [errors](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/errors.md)
-- **Charts without a chart library.** Bars, columns and lines, with several series, tooltips, a scale and a table
+- **Charts without a chart library.** Bars, columns, lines, areas, donuts and shares of the whole, with several series, tooltips, a scale and a table
   for screen readers.
   [Charts](https://github.com/m-grgic/payload-plugin-widgets/blob/main/docs/charts.md)
 - **With whoever's access.** Every read is made as the signed-in user, so access control always applies. `access`

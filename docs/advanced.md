@@ -15,15 +15,15 @@ asked for with `as`:
 
 ```ts
 widgetsPlugin({
-  views: { donut: { kind: 'chart', label: 'A donut', Component: 'src/components/Donut.tsx#Donut' } },
-  widgets: [chart('tasks', { slug: 'by-status', label: 'Tasks by status', by: 'status', as: 'donut' })],
+  views: { funnel: { kind: 'chart', label: 'A funnel', Component: 'src/components/Funnel.tsx#Funnel' } },
+  widgets: [chart('tasks', { slug: 'by-status', label: 'Tasks by status', by: 'status', as: 'funnel' })],
 })
 ```
 
 ```tsx
 import type { ChartViewProps } from 'payload-plugin-widgets/rsc'
 
-export const Donut = ({ label, note, bars, href }: ChartViewProps) => (
+export const Funnel = ({ label, note, bars, href }: ChartViewProps) => (
   <section className="widgets-tile widgets-tile--plain">
     <span className="widgets-tile__label">{label}</span>
     {/* bars: { label, amount, shown, href? }[] */}

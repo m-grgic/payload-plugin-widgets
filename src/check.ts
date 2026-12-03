@@ -129,7 +129,8 @@ export const noSource = (name: string, sources: Record<string, AnySource>) =>
 
 /** The ways a widget of one kind can be drawn: the plugin's own, and the project's. */
 export const viewsOf = (kind: Kind, views: Record<string, View>) =>
-  [...Object.keys(VIEWS[kind]), ...Object.keys(views).filter(name => views[name].kind === kind)]
+  // one of the project's own called as one of the plugin's is drawn in its place
+  [...new Set([...Object.keys(VIEWS[kind]), ...Object.keys(views).filter(name => views[name].kind === kind)])]
 
 /** A widget asked to be drawn a way there is none of for its kind. */
 export const viewProblems = (kind: Kind, as: unknown, views: Record<string, View>): Problem[] =>

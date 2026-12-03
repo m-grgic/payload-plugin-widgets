@@ -10,7 +10,7 @@ test('a name that is nearly right is offered', () => {
 
 test('a widget is drawn one of the ways there are for its kind', () => {
   const views = { donut: { kind: 'chart' as const, label: 'A donut', Component: 'x#Donut' } }
-  assert.deepEqual(viewsOf('chart', views), ['bars', 'columns', 'line', 'donut'])
+  assert.deepEqual(viewsOf('chart', views), ['bars', 'columns', 'line', 'area', 'donut', 'share'])
   assert.deepEqual(viewsOf('figure', views), ['number', 'progress', 'sparkline'])
   assert.deepEqual(viewProblems('chart', 'donut', views), [])
   assert.deepEqual(viewProblems('chart', undefined, views), [])

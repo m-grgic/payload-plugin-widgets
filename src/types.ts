@@ -19,7 +19,7 @@ export type Kind = 'figure' | 'list' | 'chart'
 export const VIEWS = {
   figure: { number: 'A number', progress: 'Progress towards a goal', sparkline: 'A number over a line' },
   list: { rows: 'Rows' },
-  chart: { bars: 'Bars', columns: 'Columns', line: 'A line' },
+  chart: { bars: 'Bars', columns: 'Columns', line: 'A line', area: 'An area', donut: 'A donut', share: 'Shares of the whole' },
 } as const satisfies Record<Kind, Record<string, string>>
 
 /**

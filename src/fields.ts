@@ -117,7 +117,8 @@ export const setUp = (settings: Settings): Widget[] => {
   // offered only where there is a choice: the plugin's own ways for the kind, and the project's
   const drawn = (kind: Kind): Field[] => {
     const options = [
-      ...Object.entries(VIEWS[kind]).map(([value, text]) => ({ label: text as Label, value })),
+      // one of the project's own called as one of the plugin's is offered in its place
+      ...Object.entries(VIEWS[kind]).filter(([value]) => settings.views[value]?.kind !== kind).map(([value, text]) => ({ label: text as Label, value })),
       ...Object.entries(settings.views).filter(([, view]) => view.kind === kind).map(([value, view]) => ({ label: view.label, value })),
     ]
     return options.length > 1 ? [{ name: 'as', type: 'select', label: 'Display', defaultValue: options[0].value, options: options.map(option => ({ ...option, label: label(option.label) })) } as Field] : []

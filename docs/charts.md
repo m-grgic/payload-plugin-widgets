@@ -13,7 +13,7 @@ chart('orders', { label: 'Orders by status', by: 'status', period: 'year' })
 | `by` | `'time'` or a group | Over time, or split by a select, a checkbox or a relationship of the collection. A select gives the labels of its options, a relationship the titles of what it points at. |
 | `every` | `'day' \| 'week' \| 'month'` | Over time, what a bar stands for. A week starts on the day `weekStartsOn` says. |
 | `series` | a group | A series for each of what is in another field: every bar told apart by it. The five there is most of, and the rest as one. |
-| `as` | `'bars' \| 'columns' \| 'line'` or a view of your own | Bars one to a row where it is left out. |
+| `as` | `'bars' \| 'columns' \| 'line' \| 'area' \| 'donut' \| 'share'` or a view of your own | Bars one to a row where it is left out. See [the ways it is drawn](#the-ways-it-is-drawn). |
 
 It also takes what [every ready-made widget takes](./configuration.md#what-all-of-them-take): `filter`, `where`,
 `period`, `date`, `from`, `to`, `access`, `overrideAccess`, `home`, `action` and `after`.
@@ -49,6 +49,19 @@ amount. Other measures than the first are drawn for the first one's eight bars.
 ## Reading a chart
 
 No script draws anything.
+
+## The ways it is drawn
+
+| `as` | What it draws | Where it cannot |
+| --- | --- | --- |
+| `'bars'` | A bar to a row, the longest the most. | |
+| `'columns'` | Columns side by side; several series beside each other, or one on another with `stacked`. | |
+| `'line'` | A line for each series. Up to five of its points are named under it. | |
+| `'area'` | A line with what is under it filled; with `stacked`, each series stands on the one before. | |
+| `'donut'` | A ring of what each is of the whole, with its share in percent beside it. | Several series, or anything below nought: bars. |
+| `'share'` | Columns that all come to a hundred percent, each series its part. | One series, or anything below nought: columns. |
+
+The ring is `--widgets-donut-size` across, 120px where nothing says.
 
 - A column or a point says what it comes to on the pointer and on focus, in a tooltip.
 - A scale beside the columns or the line says what the top comes to, and where nought is when anything goes below

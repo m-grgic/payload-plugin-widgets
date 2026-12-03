@@ -22,6 +22,7 @@
  *      --widgets-label         what it is called
  *      --widgets-label-size, --widgets-value-size, --widgets-text-size, --widgets-note-size
  *      --widgets-chart-height  how tall columns and a line are drawn, and --widgets-spark-height the line under a figure
+ *      --widgets-donut-size    how far across a donut is
  *      --widgets-series-1 … -8 the colours of a chart's series, in this order; a ninth is drawn as the first again
  *
  *    Left alone, the series are drawn in eight colours of the plugin's own, one set for the light theme and one for
@@ -43,13 +44,13 @@
  * 2. The classes: `.widgets-tile` with `__label`, `__value`, `__progress`, `__note`, `__trend`, `__sign`, `__head`, `__rows`,
  *    `__late`, `__action`, `__add`, `__field`, `__submit`, `__done`; `.widgets-chart` with `__label`, `__bar`, `__value`;
  *    `.widgets-columns` with `__bar`, `__label`; `.widgets-line` with `__plot`, `__stroke`, `__area`, `__zero`, `__point`,
- *    `__dot`, `__labels`; `.widgets-scale` with `__tick` (what the top of columns or a line comes to, and nothing);
+ *    `__dot`, `__labels`; `.widgets-donut` with `__slice`, `__parts`, `__share`; `.widgets-scale` with `__tick` (what the top of columns or a line comes to, and nothing);
  *    `.widgets-tip` with `__label`, `__value`, `__mark` (what a column or a point comes to, on the pointer and on focus);
  *    `.widgets-legend` with `__mark`, `__total`, `__note`; `.widgets-quick` and `.widgets-note`. They keep their names.
  *    Everything here is in a layer, so a rule of the project's own wins whatever its selector.
  *
  * 3. What each tile says of itself: `data-kind` (figure, list, chart, notice, note, links, own), `data-tone` (calm, warn, bad),
- *    `data-view` (number, progress, sparkline; bars, columns, line), on a figure that is compared `data-trend` (up,
+ *    `data-view` (number, progress, sparkline; bars, columns, line, area, donut, share), on a figure that is compared `data-trend` (up,
  *    down, flat), on a notice `data-notice` (error, denied, unset) and, on a ready-made widget, `data-widget` with its slug.
  *    In a chart, what goes below nothing has `data-signed` on what it is drawn in, and `data-below` on its part.
  *
@@ -704,6 +705,52 @@
   }
   .widgets-line__stroke[data-series] {
     stroke: var(--widgets-series);
+  }
+  .widgets-line__area[data-series] {
+    fill: var(--widgets-series);
+    opacity: 0.22;
+  }
+  /* the parts of a whole: a ring, and beside it what each is */
+  .widgets-donut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .widgets-donut svg {
+    flex: none;
+    width: var(--widgets-donut-size, 120px);
+    height: var(--widgets-donut-size, 120px);
+  }
+  .widgets-donut__slice {
+    fill: none;
+    stroke: var(--widgets-series);
+    stroke-width: 6;
+  }
+  .widgets-donut__parts {
+    flex: 1 1 140px;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+  }
+  .widgets-donut__parts li > a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .widgets-donut__parts li > a:hover span:nth-child(2) {
+    text-decoration: underline;
+  }
+  .widgets-donut__parts .widgets-legend__total {
+    margin-inline-start: auto;
+  }
+  .widgets-donut__share {
+    min-width: 4ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
   }
   .widgets-legend {
     display: flex;

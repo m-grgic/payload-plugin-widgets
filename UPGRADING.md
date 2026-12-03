@@ -35,7 +35,7 @@ from `payload-plugin-widgets/advanced` too.
 ### 2. Translation keys of the drawer
 
 Only where a project translates the widgets. The drawer's fields are called as dashboards call them, and a
-translation is found by the new name. As Payload starts it says which keys of a dictionary are no longer said.
+translation is found by the new name.
 
 | Was | Is |
 | --- | --- |

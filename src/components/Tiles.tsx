@@ -271,11 +271,11 @@ const shownAt = (amount: number, bars: Bars, many: Many | undefined) =>
  * below nothing). Where the series are each drawn to their own scale no one amount is the top, and nothing is named.
  * `at` turns a part of the whole into how far up the plot it is.
  */
-const Scaled = ({ bars, many, scales, at, children }: { bars: Bars; many?: Many; scales: Scales; at: (part: number) => number; children: ReactNode }) => {
+const Scaled = ({ bars, many, scales, at, top, children }: { bars: Bars; many?: Many; scales: Scales; at: (part: number) => number; top?: string; children: ReactNode }) => {
   const { lo, hi } = scales.all
   const zero = fraction(0, scales.all)
   const ticks = !scales.shared ? [] : [
-    ...(hi > 0 ? [{ kind: 'top', said: shownAt(hi, bars, many), part: 1 }] : []),
+    ...(hi > 0 ? [{ kind: 'top', said: top ?? shownAt(hi, bars, many), part: 1 }] : []),
     // nothing is not named where it is next to an end that is
     ...((hi > 0 && zero > 0.85) || (lo < 0 && zero < 0.15) ? [] : [{ kind: 'zero', said: '0', part: zero }]),
     ...(lo < 0 ? [{ kind: 'bottom', said: shownAt(lo, bars, many), part: 0 }] : []),
@@ -367,11 +367,15 @@ const lifted = (part: number) => (1 + part * (HEIGHT - 2)) / HEIGHT
  * line each. Every point has a tip over the room up to half way to the ones beside it; those that lead somewhere are
  * links, and only they can be tabbed to.
  */
-const Line = ({ bars, label, spark, many, scales }: { bars: Bars; label: string; spark?: boolean; many?: Many; scales: Scales }) => {
+const Line = ({ bars, label, spark, many, scales, filled, stacked }: { bars: Bars; label: string; spark?: boolean; many?: Many; scales: Scales; filled?: boolean; stacked?: boolean }) => {
   const x = (index: number, count: number) => (count > 1 ? (index / (count - 1)) * 100 : 50)
   const y = (amount: number, scale: Scale) => HEIGHT - 1 - fraction(amount, scale) * (HEIGHT - 2)
   const through = (of: { amount: number }[], scale: Scale) => of.map((bar, index) => `${x(index, of.length)},${y(bar.amount, scale).toFixed(2)}`).join(' ')
-  const named = [...new Set([0, Math.floor((bars.length - 1) / 2), bars.length - 1])]
+  // as many as there is room for, evenly apart, the first and the last among them
+  const names = Math.min(bars.length, 5)
+  const named = [...new Set(Array.from({ length: names }, (_, at) => (names > 1 ? Math.round((at * (bars.length - 1)) / (names - 1)) : 0)))]
+  // where each series runs from and to at one point: on the ones under it where they stand on one another, from nothing otherwise
+  const span = (at: number, index: number): readonly [number, number] => (many && stacked ? stackAt(many, index)[at] : [0, many?.[at]?.bars[index]?.amount ?? 0])
   // nothing, where the line goes below it; the foot of the plot otherwise, as it always was
   const floor = scales.all.lo < 0 ? y(0, scales.all) : HEIGHT
   const last = Math.max(1, bars.length - 1)
@@ -383,7 +387,19 @@ const Line = ({ bars, label, spark, many, scales }: { bars: Bars; label: string;
     <span className="widgets-line__plot">
       <svg viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" {...(spark ? { role: 'img', 'aria-label': `${label}: ${bars.map(bar => `${bar.label} ${bar.shown || '0'}`).join(', ')}` } : { 'aria-hidden': true })}>
         {scales.all.lo < 0 && scales.shared ? <line className="widgets-line__zero" x1="0" x2="100" y1={floor.toFixed(2)} y2={floor.toFixed(2)} /> : null}
-        {many ? many.map((one, at) => <polyline key={one.key} className="widgets-line__stroke" {...hue(at)} points={through(one.bars, scales.of(at))} />) : (
+        {many ? many.map((one, at) => {
+          const tops = one.bars.map((_, index) => ({ amount: span(at, index)[1] }))
+          const feet = one.bars.map((_, index) => ({ amount: span(at, index)[0] }))
+          const under = stacked
+            ? feet.map((foot, index) => `${x(index, feet.length)},${y(foot.amount, scales.all).toFixed(2)}`).reverse().join(' ')
+            : `100,${y(0, scales.of(at)).toFixed(2)} 0,${y(0, scales.of(at)).toFixed(2)}`
+          return (
+            <React.Fragment key={one.key}>
+              {filled ? <polygon className="widgets-line__area" {...hue(at)} points={`${through(tops, scales.of(at))} ${under}`} /> : null}
+              <polyline className="widgets-line__stroke" {...hue(at)} points={through(tops, scales.of(at))} />
+            </React.Fragment>
+          )
+        }) : (
           <>
             <polygon className="widgets-line__area" points={`0,${floor.toFixed(2)} ${through(bars, scales.all)} 100,${floor.toFixed(2)}`} />
             <polyline className="widgets-line__stroke" points={through(bars, scales.all)} />
@@ -398,7 +414,7 @@ const Line = ({ bars, label, spark, many, scales }: { bars: Bars; label: string;
             {(many ?? [{ key: 'one', bars }]).map((one, at) => (
               <span
                 key={one.key} className="widgets-line__dot" {...hue(at)} aria-hidden="true"
-                style={{ left: percent((x(index, bars.length) / 100 - start) / (end - start || 1)), bottom: percent(lifted(fraction(one.bars[index]?.amount ?? 0, scales.of(at)))) }}
+                style={{ left: percent((x(index, bars.length) / 100 - start) / (end - start || 1)), bottom: percent(lifted(fraction(many ? span(at, index)[1] : one.bars[index]?.amount ?? 0, scales.of(at)))) }}
               />
             ))}
             <Tip bar={bar} many={many} index={index} count={bars.length} />
@@ -417,6 +433,50 @@ const Line = ({ bars, label, spark, many, scales }: { bars: Bars; label: string;
       {spark ? null : <span className="widgets-line__labels" aria-hidden="true">{named.map(index => <span key={index}>{bars[index].label}</span>)}</span>}
     </span>
   )
+}
+
+/**
+ * The parts of a whole as a ring, and beside it what each is, how much and what share. The parts that lead somewhere
+ * are links. Only of what is one series with nothing below nothing: anything else is drawn as bars.
+ */
+const Donut = ({ bars }: { bars: Bars }) => {
+  const whole = bars.reduce((sum, bar) => sum + bar.amount, 0)
+  let before = 0
+  const slices = bars.map(bar => {
+    const share = (bar.amount / whole) * 100
+    // a ring is drawn from three o'clock: a quarter back is its top
+    const slice = { share, offset: 25 - before }
+    before += share
+    return slice
+  })
+  return (
+    <div className="widgets-donut">
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        {slices.map((slice, index) => (slice.share > 0
+          ? <circle key={index} className="widgets-donut__slice" {...hue(index)} cx="21" cy="21" r="15.915" strokeDasharray={`${slice.share.toFixed(3)} ${(100 - slice.share).toFixed(3)}`} strokeDashoffset={slice.offset.toFixed(3)} />
+          : null))}
+      </svg>
+      <ul className="widgets-legend widgets-donut__parts">
+        {bars.map((bar, index) => {
+          const inside = (
+            <>
+              <span className="widgets-legend__mark" aria-hidden="true" />
+              <span>{bar.label}</span>
+              <span className="widgets-legend__total">{bar.shown || '0'}</span>
+              <span className="widgets-donut__share">{Math.round(slices[index].share)}%</span>
+            </>
+          )
+          return <li key={index} {...hue(index)}>{bar.href ? <Link href={bar.href}>{inside}</Link> : inside}</li>
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** Each series as its part of what they come to together at every bar, out of a hundred: what they come to keeps being said in the tip. */
+const shares = (many: Many): Many => {
+  const whole = (index: number) => many.reduce((sum, one) => sum + (one.bars[index]?.amount ?? 0), 0)
+  return many.map(one => ({ ...one, bars: one.bars.map((bar, index) => ({ ...bar, amount: whole(index) ? (bar.amount / whole(index)) * 100 : 0 })) }))
 }
 
 /** Which colour is which, and what each comes to; where each is drawn to its own scale, that it is. */
@@ -441,12 +501,18 @@ const Legend = ({ many, apart }: { many: Many; apart?: string }) => (
  * goes below nothing is drawn down from it. `words` are what it says in the language of whoever looks.
  */
 export const ChartTile = ({ label, note, href, bars, empty, series, stacked, action, after, name, as = 'bars', words }: ChartContent & Slots & {
-  as?: 'bars' | 'columns' | 'line'
+  as?: 'bars' | 'columns' | 'line' | 'area' | 'donut' | 'share'
   /** `apart`: said under the legend where the series are each drawn to their own scale. */
   words?: { apart?: string }
 }) => {
   const many = series?.length ? series : undefined
-  const scales = scalesOf(bars, many, stacked)
+  const positive = [...bars, ...(many ?? []).flatMap(one => one.bars)].every(bar => bar.amount >= 0)
+  // what a way of drawing cannot show is drawn the nearest way that can
+  const drawn = as === 'donut' && (many || !positive) ? 'bars' : as === 'share' && (!many || !positive) ? 'columns' : as
+  const parts = drawn === 'share' && many ? shares(many) : undefined
+  // a line does not stand its series on one another; an area does where they add up
+  const piled = drawn === 'line' ? false : stacked
+  const scales = scalesOf(bars, parts ?? many, parts ? true : piled)
   const head = (
     <>
       <span className="widgets-tile__label">{label}</span>
@@ -454,18 +520,21 @@ export const ChartTile = ({ label, note, href, bars, empty, series, stacked, act
     </>
   )
   return (
-    <section className="widgets-tile widgets-tile--plain" {...marks('chart', 'calm', name, as)}>
+    <section className="widgets-tile widgets-tile--plain" {...marks('chart', 'calm', name, drawn)}>
       <div className="widgets-tile__head">
         {href ? <Link href={href}>{head}</Link> : <div>{head}</div>}
         <Extra action={action} />
       </div>
       {!bars.length || !spanOf(scales.all) ? <span className="widgets-tile__note">{empty}</span> : (
         <>
+          {drawn === 'donut' ? <Donut bars={bars} /> : null}
           {many ? <Legend many={many} apart={scales.shared ? undefined : words?.apart ?? 'Each series is drawn to its own scale'} /> : null}
-          {as === 'columns' ? <Scaled bars={bars} many={many} scales={scales} at={part => part}><Columns bars={bars} many={many} stacked={stacked} scales={scales} /></Scaled>
-            : as === 'line' ? <Scaled bars={bars} many={many} scales={scales} at={lifted}><Line bars={bars} label={label} many={many} scales={scales} /></Scaled>
-              : <Rows bars={bars} many={many} stacked={stacked} scales={scales} />}
-          {as === 'bars' && !many ? null : <Table label={label} bars={bars} many={many} />}
+          {drawn === 'donut' ? null
+            : drawn === 'columns' ? <Scaled bars={bars} many={many} scales={scales} at={part => part}><Columns bars={bars} many={many} stacked={stacked} scales={scales} /></Scaled>
+              : drawn === 'share' ? <Scaled bars={bars} many={parts} scales={scales} at={part => part} top="100%"><Columns bars={bars} many={parts} stacked scales={scales} /></Scaled>
+                : drawn === 'line' || drawn === 'area' ? <Scaled bars={bars} many={many} scales={scales} at={lifted}><Line bars={bars} label={label} many={many} scales={scales} filled={drawn === 'area'} stacked={drawn === 'area' && stacked} /></Scaled>
+                  : <Rows bars={bars} many={many} stacked={stacked} scales={scales} />}
+          {drawn === 'donut' || (drawn === 'bars' && !many) ? null : <Table label={label} bars={bars} many={many} />}
         </>
       )}
       {after}
