@@ -3,6 +3,44 @@
 What a project has to change from one minor version to the next, while the plugin is below 1.0.0. What changed
 in each version is in the [changelog](./CHANGELOG.md).
 
+## 0.6 → 0.7
+
+**Most projects need nothing.** Two things changed what a config is written like, both only where a source has a
+`read` or a `remark` of its own, or a project gave `userWidgets.access`.
+
+### 1. `read` and `remark` take one object
+
+What they were handed one after the other they are handed by name, so that none has to be taken to reach the next.
+
+```diff
+- read: async (context, selection, from) => {
+-   const docs = await records(context, from, selection, ['total'])
++ read: async asked => {
++   const docs = await records(asked, ['total'])
+
+- read: async (context, selection, from, limit) => …      // a list
++ read: async ({ context, selection, source, limit }) => …
+
+- remark: async (context, found, selection, from) => …
++ remark: async ({ context, found, selection, source }) => …
+```
+
+`records` and `counted` take that object as it is, or with another selection: `counted(asked, asked.selection.and({ … }))`.
+The old way of calling the two still works. A `remark` that only counts another filter is a
+[`note`](./docs/sources-and-measures.md#what-a-count-says-under-it) now, with nothing to work out.
+
+`counted`, `amountOf` and `Selection` are exported from `payload-plugin-widgets` itself. They are still exported
+from `payload-plugin-widgets/advanced` too.
+
+### 2. `userWidgets.access` is a Payload `Access`
+
+It is asked as Payload asks a collection, with `{ req }`, where it was handed the request alone.
+
+```diff
+- userWidgets: { access: req => req.user?.role === 'admin' }
++ userWidgets: { access: ({ req }) => req.user?.role === 'admin' }
+```
+
 ## 0.5 → 0.6
 
 **Most projects only need this:**

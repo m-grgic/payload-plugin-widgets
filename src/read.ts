@@ -5,8 +5,8 @@ import { after, weekOf } from './time'
 import { momentAt, months, timed as atMoments } from './when'
 import { fieldsIn, found as located } from './formula'
 import { once } from './memo'
-import { countOf, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
-import { amountOf, sameFormat, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
+import { counted, countOf, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
+import { amountOf, sameFormat, type Aside, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
 
 // What a widget shows, read out of a source: a figure, a short list, or bars over time or by group.
 // The same three serve the dashboard and any other page, which may pass a scope: one project, one client.
@@ -318,12 +318,19 @@ const figureOf = async (asked: Context, pick: FigurePick): Promise<Reading & Mor
   const drawn = pick.as === 'sparkline'
   const earlier = pick.compare ? before(context, pick) : undefined
   const [reading, previous, line] = await Promise.all([
-    measure.read(context, selection, source),
-    earlier ? measure.read(context, chosen(context, source, { ...pick, period: 'custom', ...earlier }, measure.filter, narrowed).selection, source) : undefined,
+    measure.read({ context, selection, source }),
+    earlier ? measure.read({ context, selection: chosen(context, source, { ...pick, period: 'custom', ...earlier }, measure.filter, narrowed).selection, source }) : undefined,
     drawn ? chartOf(asked, { ...pick, by: 'time' }) : undefined,
   ])
   // a plain count says what its filter finds worth saying
-  const remark = measure.counts && filter?.remark ? await filter.remark(context, Number(reading.value), selection, source) : {}
+  const found = Number(reading.value)
+  const aside = async ({ count, whole, some, none, empty, tone }: Aside): Promise<{ note?: string; tone?: Tone }> => {
+    const theirs = chosen(context, source, { source: pick.source, filter: count, scope: pick.scope }, undefined, narrowed).selection
+    const of = await counted(context, source, whole ? theirs : selection.within(theirs))
+    const text = of ? some : found ? none : empty ?? none
+    return { ...(text ? { note: context.t(text, { count: of }) } : {}), tone: of ? tone ?? 'calm' : 'calm' }
+  }
+  const remark = !measure.counts ? {} : filter?.remark ? await filter.remark({ context, found, selection, source }) : filter?.note ? await aside(filter.note) : {}
   const plain: Reading & { tone: Tone } = { tone: 'calm', href: context.list(source.slug, selection.filter), ...reading, ...remark }
   // the list behind it is the collection's own: not for whoever only this figure is for
   if (!linked) delete plain.href
@@ -374,7 +381,7 @@ const listOf = async (asked: Context, pick: ListPick): Promise<ListReading & { h
   if (!list) throw new Misconfigured([{ text: '{source} has no list to show', vars: { source: source.slug } }])
   const { selection } = chosen(context, source, pick, list.filter, narrowed)
   const limit = Math.max(1, Math.min(20, Number(pick.limit) || 6))
-  return { href: context.list(source.slug, selection.filter), ...await list.read(context, selection, source, limit) }
+  return { href: context.list(source.slug, selection.filter), ...await list.read({ context, selection, source, limit }) }
 }
 
 const text = (label: unknown, context: Context) =>

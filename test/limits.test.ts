@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Config, PayloadRequest } from 'payload'
 import { inWords, problemsOf, timedOut } from '../src/check'
 import { contextFor } from '../src/context'
-import { figure, Misconfigured, TimedOut as RootTimedOut, Unavailable, widgetsPlugin } from '../src/index'
+import { count, figure, Misconfigured, TimedOut as RootTimedOut, Unavailable, widgetsPlugin } from '../src/index'
 import { accessTo, KEY, type Settings } from '../src/options'
 import { readChart, readFigure } from '../src/read'
 import { REST, tallied, TimedOut, type Cell } from '../src/tally'
@@ -227,4 +227,26 @@ test('what is wrong with a filter names no field the person looking may not read
   // a field they may not read is as good as none
   const hidden = await readFigure(contextFor(req), { source: 'orders', where: { secret: { equals: 'x' } } }).catch((caught: unknown) => caught)
   assert.ok(problemsOf(hidden)?.length, String(hidden))
+})
+
+test('a count says how many of them are in another filter, or what its remark makes of how many were found', async () => {
+  const filters = {
+    open: { label: 'Open', where: { total: { greater_than: 0 } }, note: { count: 'big', some: '{count} big', none: 'None big', tone: 'warn' } },
+    big: { label: 'Big', where: { total: { greater_than: 20 } } },
+    told: { label: 'Told', where: { total: { greater_than: 1 } }, remark: ({ found, source }: { found: number; source: AnySource }) => ({ note: `${found} of ${source.slug}` }) },
+  }
+  const { req, asked } = await shop(orders, { sources: { orders: declared({ filters, measures: { count: count() } }) as never } })
+  const noted = await readFigure(contextFor(req), { source: 'orders', filter: 'open' })
+  assert.equal(noted.note, '30 big')
+  assert.equal(noted.tone, 'warn')
+  // counted within what the widget shows: both filters at once
+  const wheres = asked.map(args => JSON.stringify(args.where))
+  assert.ok(wheres.some(where => where.includes('"greater_than":0') && where.includes('"greater_than":20')))
+
+  const none = await shop([], { sources: { orders: declared({ filters, measures: { count: count() } }) as never } })
+  const empty = await readFigure(contextFor(none.req), { source: 'orders', filter: 'open' })
+  assert.equal(empty.note, 'None big')
+  assert.equal(empty.tone, 'calm')
+
+  assert.equal((await readFigure(contextFor(req), { source: 'orders', filter: 'told' })).note, '30 of orders')
 })

@@ -168,8 +168,8 @@ than the root and may change in a minor version:
 | | |
 | --- | --- |
 | `Selection` | the records a widget is about, as alternatives of conditions that all hold; `.and(…)` narrows it |
-| `worded`, `labelled`, `nameOf`, `amountOf`, `shown`, `added`, `CALCS` | the pieces `count`, `sum` and `rows` are made of |
-| `combined`, `counted`, `fetched`, `currencyOf`, `MANY` | how records are read and added up; `MANY` is the default of `limits.records` |
+| `worded`, `labelled`, `nameOf`, `shown`, `added`, `CALCS` | the pieces `count`, `sum` and `rows` are made of |
+| `combined`, `fetched`, `currencyOf`, `MANY` | how records are read and added up; `MANY` is the default of `limits.records` |
 | `coded`, `inWords`, `problemsOf`, `Said` | [problems](./errors.md#in-code-of-your-own) |
 | `isMoment` | whether a text is a [moment](./where-and-dates.md#moments) |
 

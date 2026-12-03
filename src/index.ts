@@ -64,11 +64,12 @@ export { PLURALS, STRINGS, type Dictionary, type Plurals, type WidgetString } fr
 export type { Problem, ProblemCode } from './check'
 export { Misconfigured, readChart, readFigure, readList, TimedOut, Unavailable } from './data'
 export type { Bar, ChartReading, Series } from './read'
-export { anyOf, count, PERIODS, raw, reckoned, records, rows, selected, source, sum, VIEWS } from './types'
+export { amountOf, anyOf, count, PERIODS, raw, reckoned, records, rows, selected, Selection, source, sum, VIEWS } from './types'
+export { counted } from './tally'
 export type {
-  Access, Amount, AnySource, Calc, Compare, Compared, Condition, Context, Doc, Every, FieldWhere, FigureReading, Fields, Filter, Format, Formula, From, Kind,
+  Access, Amount, AnySource, Aside, Asked, Calc, Compare, Compared, Condition, Context, Doc, Every, FieldWhere, FigureReading, Fields, Filter, Format, Formula, From, Kind,
   Label, List, ListReading, Measure, MeasureSpec, More, Narrowing, Numbers, Paths, Period, Point, RawWhere, ReadChartOptions, ReadFigureOptions,
-  ReadListOptions, Reading, Reckoned, Row, Selected, Selection, Sort, Source, Test, Tone, Vars, View, Viewer, WhereOf,
+  ReadListOptions, Reading, Reckoned, Row, Selected, Sort, Source, Test, Tone, Vars, View, Viewer, WhereOf,
 } from './types'
 
 const listed = (found: [string, Problem][]) => found.map(([slug, problem]) => `  - "${slug}"${problem.path ? ` at ${problem.path}` : ''}: ${inWords(problem)}`).join('\n')

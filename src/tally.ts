@@ -246,7 +246,14 @@ const upTo = async <D>(context: Context, from: AnySource, selection: Selection, 
 }
 
 /** How many records there are in a selection, with the access of whoever asks. */
-export const counted = (context: Context, from: AnySource, selection: Selection): Promise<number> =>
+export const counted: {
+  /** Of what a measure, a list or a remark was handed, or of those narrowed further: `counted(asked, asked.selection.and({ … }))`. */
+  (asked: { context: Context; source: AnySource; selection: Selection }, selection?: Selection): Promise<number>
+  (context: Context, from: AnySource, selection: Selection): Promise<number>
+} = (first: Context | { context: Context; source: AnySource; selection: Selection }, second?: AnySource | Selection, third?: Selection): Promise<number> =>
+  ('source' in first && 'context' in first ? count(first.context, first.source, (second as Selection | undefined) ?? first.selection) : count(first as Context, second as AnySource, third as Selection))
+
+const count = (context: Context, from: AnySource, selection: Selection): Promise<number> =>
   remembered(context, from, ['count', !!from.draft, selection.where], async () => {
     const asked = { ...context.as, collection: from.slug, where: selection.where }
     // counting does not know about drafts: the latest versions are found as the admin lists them, one of them read,

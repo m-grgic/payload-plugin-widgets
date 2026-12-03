@@ -350,8 +350,36 @@ export interface Filter<S extends CollectionSlug = Loose> {
    * where there are alternatives (`anyOf([…], […])`).
    */
   where: Narrowing<S> | ((context: Context) => Selection | Condition<S>[] | Narrowing<S>)
-  /** What is worth saying under the number of them. */
-  remark?: (context: Context, found: number, selection: Selection, source: AnySource) => Promise<Pick<Reading, 'note' | 'tone'>> | Pick<Reading, 'note' | 'tone'>
+  /**
+   * What is worth saying under the number of them, where that is how many of them are in another of the source's
+   * filters: `{ count: 'fresh', some: '{count} not contacted yet', none: 'All contacted', tone: 'warn' }`.
+   */
+  note?: Aside
+  /** What is worth saying under the number of them, worked out: it is handed how many were `found`. In place of `note`. */
+  remark?: (asked: Asked & { found: number }) => Promise<Pick<Reading, 'note' | 'tone'>> | Pick<Reading, 'note' | 'tone'>
+}
+
+/** What a measure, a list or a remark is handed: who asks and how things are said to them, which records, and the source they are of. */
+export interface Asked<S extends CollectionSlug = Loose> {
+  context: Context
+  selection: Selection
+  source: From<S>
+}
+
+/** What a count says under it: how many of what it counts are in another of the source's filters. */
+export interface Aside<F extends string = string> {
+  /** One of the source's filters. */
+  count: F
+  /** Counted in the whole source, where it is not only within what the widget shows. */
+  whole?: boolean
+  /** Said where there are some: `'{count} not contacted yet'`. */
+  some: string
+  /** Said where there are none. Nothing where it is left out. */
+  none?: string
+  /** Said where the widget itself found nothing. What `none` says where it is left out. */
+  empty?: string
+  /** How the tile is doing where there are some: `'warn'` or `'bad'`. Calm where it is left out. */
+  tone?: Tone
 }
 
 /** The number in a record that a sum adds up and a chart draws. */
@@ -390,7 +418,7 @@ export interface Measure<S extends CollectionSlug = Loose, F extends string = st
   label: Label
   /** Kept to one filter where it only makes sense there; the widget's own filter is then left aside. */
   filter?: F
-  read: (context: Context, selection: Selection, source: From<S>) => Promise<Reading>
+  read: (asked: Asked<S>) => Promise<Reading>
   /** A plain count, which lets the filter say what is worth saying about what it found. */
   counts?: true
   /** With it the measure can also be drawn over time or by group. */
@@ -400,7 +428,8 @@ export interface Measure<S extends CollectionSlug = Loose, F extends string = st
 export interface List<S extends CollectionSlug = Loose, F extends string = string> {
   label: Label
   filter?: F
-  read: (context: Context, selection: Selection, source: From<S>, limit: number) => Promise<ListReading>
+  /** `limit` is how many rows the widget shows. */
+  read: (asked: Asked<S> & { limit: number }) => Promise<ListReading>
 }
 
 /**
@@ -483,7 +512,7 @@ export const source = <
   /** The other dates a widget can go by instead, each with what to call it: `{ dueDate: 'Due' }`. */
   dates?: Partial<Record<Paths<Doc<S>, string>, Label>>
   /** Each with what it is called; named after its key where that is left out. */
-  filters?: Record<F, Omit<Filter<S>, 'label'> & { label?: Label }>
+  filters?: Record<F, Omit<Filter<S>, 'label' | 'note'> & { label?: Label; note?: Aside<NoInfer<F>> }>
   /**
    * How many there are is always there, as `count`: declare it only to call it something else. One that only makes
    * one figure of a number field can be said in place: `{ average: { avg: 'total', format: 'money' } }`, and so can
@@ -504,9 +533,13 @@ export const source = <
 export type Selected<S extends CollectionSlug, K extends keyof Doc<S>> = Pick<Doc<S>, K | ('id' & keyof Doc<S>)>
 
 /** Every record of a selection, with only the fields asked for: typed as the collection's records, kept to those fields. */
-export const records = <S extends CollectionSlug, const K extends keyof Doc<S> & string>(
-  context: Context, from: From<S>, selection: Selection, select: K[], more: { limit?: number; sort?: Sort<S> } = {},
-): Promise<Selected<S, K>[]> => fetched(context, from, selection, select, more)
+export const records: {
+  /** Of what a measure or a list was handed: `records(asked, ['total'])`, or of other records of the source with `{ ...asked, selection }`. */
+  <S extends CollectionSlug, const K extends keyof Doc<S> & string>(asked: Asked<S>, select: K[], more?: { limit?: number; sort?: Sort<S> }): Promise<Selected<S, K>[]>
+  <S extends CollectionSlug, const K extends keyof Doc<S> & string>(context: Context, from: From<S>, selection: Selection, select: K[], more?: { limit?: number; sort?: Sort<S> }): Promise<Selected<S, K>[]>
+} = (first: Context | Asked, ...rest: Loose[]) => ('selection' in first
+  ? fetched(first.context, first.source, first.selection, rest[0], rest[1] ?? {})
+  : fetched(first, rest[0], rest[1], rest[2], rest[3] ?? {})) as Loose
 
 export const shown = (context: Context, format: Format, totals: Map<string, number>) => {
   if (format === 'money') return totals.size ? context.total(totals) : context.money(0, context.currency)
@@ -529,7 +562,7 @@ export const reckoned = <S extends CollectionSlug = Loose>(label: Label, amount:
   label,
   amount,
   ...(more.filter ? { filter: more.filter as never } : {}),
-  read: async (context, selection, from) => {
+  read: async ({ context, selection, source: from }) => {
     const { over, cut } = await tallied(context, from, selection, amount)
     const cells = over()
     const totals = new Map(cells.map(cell => [cell.currency, made(amount.how, [cell])]))
@@ -579,7 +612,7 @@ export const count = (label: Label = 'How many'): Measure<Loose, never> => ({
   label,
   counts: true,
   amount: { select: [], of: () => 1, format: 'number', plain: {} },
-  read: async (context, selection, from) => {
+  read: async ({ context, selection, source: from }) => {
     const found = await counted(context, from, selection)
     return { value: String(found), amount: found }
   },
@@ -625,7 +658,7 @@ export const rows = <S extends CollectionSlug, const K extends keyof Doc<S> & st
 }): List<S, F> => ({
   label,
   ...(spec.filter ? { filter: spec.filter } : {}),
-  read: async (context, selection, from, limit) => {
+  read: async ({ context, selection, source: from, limit }) => {
     const [docs, found] = await Promise.all([
       fetched<Selected<S, K> & { id: number | string }>(context, from, selection, spec.select, { limit, sort: spec.sort }),
       counted(context, from, selection),

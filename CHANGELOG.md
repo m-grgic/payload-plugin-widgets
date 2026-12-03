@@ -18,6 +18,12 @@ until 1.0.0 a minor version may change what a config is written like, and says s
   `payload-plugin-widgets/rsc`.
 - **Added:** a component the import map has not got (a widget's own, an `after`, a view) is said as Payload
   starts, and on the tile of a view, instead of being drawn as nothing.
+- **Changed:** a measure's and a list's `read`, and a filter's `remark`, are handed one object:
+  `({ context, selection, source })`, with `limit` for a list and `found` for a remark. `records` and `counted`
+  take it as it is. See [upgrading](./UPGRADING.md#06--07).
+- **Added:** a filter's `note` says how many of what it counts are in another filter, with nothing to work out:
+  `note: { count: 'fresh', some: '{count} not contacted yet', none: 'All contacted', tone: 'warn' }`.
+- **Added:** `counted`, `amountOf` and `Selection` are exported from the package itself.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0

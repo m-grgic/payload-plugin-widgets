@@ -138,7 +138,7 @@ widgetsPlugin({
 | `dates` | Other dates a period may go by, with what to call them: offered under "Going by" in the drawer. |
 | `discover` | `false` to have only what is declared here. Otherwise what the plugin finds is there too. |
 | `draft` | The collection keeps drafts: read the latest version of each. |
-| `filters` | Each a `where`, typed against the collection, or a function of the [context](./advanced.md#the-context) that gives one, for filters that depend on who is looking: `mine: { where: ({ as }) => ({ assignee: { equals: as.user.id } }) }`. Named after its key where it has no `label`. A `remark` says what is worth saying under the number of them. |
+| `filters` | Each a `where`, typed against the collection, or a function of the [context](./advanced.md#the-context) that gives one, for filters that depend on who is looking: `mine: { where: ({ as }) => ({ assignee: { equals: as.user.id } }) }`. Named after its key where it has no `label`. A [`note`](#what-a-count-says-under-it) says what is worth saying under the number of them. |
 | `measures` | In place, `{ sum \| avg \| min \| max: 'field', format?, currency?, label?, filter? }`, with a [formula](#formulas) where a field is not enough; or one [written out](#a-measure-written-out). `count` is always there. |
 | `lists` | Made with `rows(…)`: [below](#a-list). |
 | `groups` | The fields it can be split by, each with what to call it. |
@@ -157,6 +157,43 @@ Renaming it would leave them saying they are not set up, unless it says what it 
 sources: { sales: source('orders', { aliases: ['orders'], … }) }
 ```
 
+## What a count says under it
+
+A count of a filter can say how many of them are in another filter of the source: the open leads that nobody
+has contacted, the running projects past their due date.
+
+```ts
+filters: {
+  open: {
+    where: { status: { not_in: ['won', 'lost'] } },
+    note: { count: 'fresh', some: '{count} not contacted yet', none: 'All contacted', empty: 'No open leads', tone: 'warn' },
+  },
+  fresh: { where: { status: { equals: 'new' } } },
+}
+```
+
+| | |
+| --- | --- |
+| `count` | Another filter of the source. Counted within what the widget shows: its filter, its period, its scope. |
+| `whole` | `true` to count it in the whole source instead. |
+| `some` | Said where there are some, with `{count}`. |
+| `none` | Said where there are none. |
+| `empty` | Said where the widget itself found nothing. What `none` says where it is left out. |
+| `tone` | `'warn'` or `'bad'` where there are some. |
+
+What it says goes through `translate` like every other string. Where a count is not enough, `remark` works it
+out. It is handed one object, `{ context, found, selection, source }`, and `counted` counts the records of a
+selection:
+
+```ts
+import { counted } from 'payload-plugin-widgets'
+
+remark: async asked => {
+  const urgent = await counted(asked, asked.selection.and({ priority: { equals: 'urgent' } }))
+  return { note: asked.context.t('{count} urgent of {found}', { count: urgent, found: asked.found }), tone: urgent ? 'bad' : 'calm' }
+}
+```
+
 ## A measure written out
 
 This is for what a sum of one field does not say:
@@ -171,11 +208,12 @@ measures: {
   billable: sum('Billable', 'minutes', 'money', { of: { multiply: [{ divide: ['minutes', 60] }, 'rate'] } }),
   // or as a function of the record, which has every record read; `select` names what else it reads
   rounded: sum('Billed', 'minutes', 'hours', { select: ['step'], of: doc => Math.ceil(doc.minutes / (doc.step || 15)) * (doc.step || 15) }),
-  // anything at all: `read` is handed the context, the selection and the source
+  // anything at all: `read` is handed one object with the context, the selection and the source
   oldest: {
     label: 'Oldest open',
-    read: async (context, selection, from) => {
-      const [first] = await records(context, from, selection, ['createdAt'], { limit: 1, sort: 'createdAt' })
+    read: async asked => {
+      const { context } = asked
+      const [first] = await records(asked, ['createdAt'], { limit: 1, sort: 'createdAt' })
       return first ? { value: context.day(context.date(first.createdAt)) } : { value: '–' }
     },
   },
