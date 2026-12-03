@@ -1,12 +1,27 @@
 import React from 'react'
 import type { AdminViewServerProps } from 'payload'
 import { notFound } from 'next/navigation.js'
-import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
+import * as rsc from '@payloadcms/ui/rsc'
 import { inspected, mayInspect, written, type InspectedSource, type Reckoning } from '../inspect'
 import { settingsOf, type Words } from '../options'
 import type { Label } from '../types'
 import '../widgets.css'
+
+/**
+ * The admin's own page around a view, with its navigation. Payload 4 has it in @payloadcms/ui and 3 in
+ * @payloadcms/next, which 4 no longer has it in: the view alone where neither has it.
+ */
+const templateOf = async (): Promise<React.ComponentType<Record<string, unknown> & { children?: React.ReactNode }>> => {
+  const here = (rsc as { DefaultTemplate?: unknown }).DefaultTemplate
+  if (here) return here as never
+  try {
+    // @ts-ignore: not there in Payload 4, which has the one above
+    return (await import('@payloadcms/next/templates')).DefaultTemplate as never
+  } catch {
+    return ({ children }) => <>{children}</>
+  }
+}
 
 // The page a developer reads what the plugin made of the config on, at /admin/widgets: every source with the names
 // a widget picks from it, the ready-made widgets, the views and the settled options. Each name is written as it is
@@ -102,6 +117,7 @@ export const Inspector = async (props: AdminViewServerProps) => {
   if (!await mayInspect(settings, req, !!permissions?.canAccessAdmin)) notFound()
   const { t } = settings.words(req)
   const { options, sources, widgets, views } = inspected(req.payload, settings)
+  const DefaultTemplate = await templateOf()
   return (
     <DefaultTemplate
       i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req}

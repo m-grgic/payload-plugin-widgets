@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { reduceFieldsToValues } from 'payload/shared'
 import { useAllFormFields, useForm, useServerFunctions, useTranslation } from '@payloadcms/ui'
 import type { Preset } from '../presets'
 import '../widgets.css'
@@ -61,6 +60,7 @@ export const Presets: React.FC<{ presets?: Record<string, Preset[]>; heading?: S
  */
 export const Preview: React.FC<{ widget?: string; words?: { heading?: Said; empty?: Said; failed?: Said } }> = ({ widget, words = {} }) => {
   const [fields] = useAllFormFields()
+  const { getData } = useForm()
   const { serverFunction } = useServerFunctions()
   const { i18n } = useTranslation()
   const [drawn, setDrawn] = useState<React.ReactNode>(null)
@@ -69,9 +69,9 @@ export const Preview: React.FC<{ widget?: string; words?: { heading?: Said; empt
 
   // what the fields hold, as it would be saved; the same text for as long as nothing changed
   const kept = useMemo(() => {
-    const { relatedCollection: _related, ...data } = reduceFieldsToValues(fields ?? {}, true) as Record<string, unknown>
+    const { relatedCollection: _related, ...data } = (fields ? getData() : {}) as Record<string, unknown>
     return JSON.stringify(data)
-  }, [fields])
+  }, [fields, getData])
   const chosen = typeof fields?.source?.value === 'string' && fields.source.value !== ''
 
   useEffect(() => {
