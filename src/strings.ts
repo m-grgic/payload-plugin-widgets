@@ -60,6 +60,7 @@ export const STRINGS = [
   '"{name}" of {source} is not a date',
   '"{name}" of {source} is in the rows of an array: a period goes by a date of the record itself',
   'A {kind} cannot be drawn as "{name}"',
+  '"{name}" is not in the import map: run `payload generate:importmap`, and see that the path is from the root of the project',
   'A list is read as whoever looks at it: only a figure or a chart takes overrideAccess',
   'What is read with overrideAccess has to say who it is for: give it or its source an access',
   'A chart tells apart its measures or what is in a field, not both', 'A chart cannot be split by "{name}" twice',

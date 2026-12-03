@@ -135,6 +135,9 @@ export const viewsOf = (kind: Kind, views: Record<string, View>) =>
 export const viewProblems = (kind: Kind, as: unknown, views: Record<string, View>): Problem[] =>
   typeof as !== 'string' || !as || viewsOf(kind, views).includes(as) ? [] : [missing('A {kind} cannot be drawn as "{name}"', { kind, name: as }, viewsOf(kind, views))]
 
+/** A component named by its path that the import map does not have: Payload would draw nothing, and say so only in the log. */
+export const unmapped = (name: string): Problem => said('"{name}" is not in the import map: run `payload generate:importmap`, and see that the path is from the root of the project', { name })
+
 /** What a figure is asked for that it cannot give as it is set up. */
 export const figureProblems = (pick: { as?: unknown; goal?: unknown; compare?: unknown; period?: unknown; from?: unknown }): Problem[] => [
   ...(pick.as === 'progress' && !(Number(pick.goal) > 0) ? [said('Progress is towards a goal: give it one')] : []),

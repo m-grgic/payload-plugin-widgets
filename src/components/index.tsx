@@ -1,8 +1,9 @@
 import React from 'react'
 import type { CollectionSlug, PayloadRequest, WidgetServerProps } from 'payload'
+import { getFromImportMap } from 'payload/shared'
 import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerComponent'
 import { contextFor } from '../context'
-import { inWords, Misconfigured, problemsOf, timedOut, viewProblems, type Problem } from '../check'
+import { inWords, Misconfigured, problemsOf, timedOut, unmapped, viewProblems, type Problem } from '../check'
 import { found as located } from '../formula'
 import { readChart, readFigure, readList, titleOf, type ChartPick, type FigurePick, type ListPick } from '../read'
 import type { ReadChartOptions, ReadFigureOptions, ReadListOptions, Slugged } from '../data'
@@ -126,6 +127,7 @@ const own = (req: PayloadRequest, kind: Kind, as: string | undefined, props: obj
   const { views } = settingsOf(req.payload)
   const problems = viewProblems(kind, as, views)
   if (problems.length) throw new Misconfigured(problems)
+  if (req.payload.importMap && !getFromImportMap({ importMap: req.payload.importMap, PayloadComponent: views[as].Component, schemaPath: '', silent: true })) throw new Misconfigured([unmapped(views[as].Component)])
   // what it shows is plain data, so the component may as well be one for the browser: only a server component is handed who asks
   return RenderServerComponent({ Component: views[as].Component, importMap: req.payload.importMap, clientProps: { ...props, view: as }, serverProps: { req } })
 }

@@ -16,6 +16,8 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** a source's `aliases`: the names it had before, so a widget set up under one of them keeps working.
 - **Added:** `Panel`, the tile alone around anything of your own, and `LinksTile`, a row of buttons, from
   `payload-plugin-widgets/rsc`.
+- **Added:** a component the import map has not got (a widget's own, an `after`, a view) is said as Payload
+  starts, and on the tile of a view, instead of being drawn as nothing.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0

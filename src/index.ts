@@ -1,4 +1,5 @@
 import type { CollectionConfig, CollectionSlug, Config, Plugin, Widget } from 'payload'
+import { getFromImportMap } from 'payload/shared'
 import { elevatedProblems, fieldProblems, fieldsInConfig, figureProblems, inWords, Misconfigured, misspelt, nameProblems, noSource, seriesProblems, slugProblems, stamped, viewProblems, type Problem } from './check'
 import { component, said, setUp } from './fields'
 import { bounds, layoutFor } from './layout'
@@ -158,6 +159,13 @@ export const widgetsPlugin = <const G extends Sources = Sources>(options: Option
       })
       if (off.length && strict) throw thrown(off, told(off))
       if (off.length) payload.logger.error(`widgetsPlugin: ${told(off)}\n${listed(unprefixed(off))}`)
+      // a component the import map has not got is drawn as nothing, with a word only in the log of the page
+      const map = payload.importMap
+      if (map && Object.keys(map).length) {
+        const paths = [...settings.widgets.flatMap(widget => (widget.kind === 'own' ? [widget.Component] : widget.after ? [widget.after] : [])), ...Object.values(settings.views).map(view => view.Component)]
+        const lost = paths.filter(path => !getFromImportMap({ importMap: map, PayloadComponent: path, schemaPath: '', silent: true }))
+        if (lost.length) payload.logger.error(`widgetsPlugin: the import map has not got ${lost.map(path => `"${path}"`).join(', ')}, so ${lost.length === 1 ? 'it is' : 'they are'} drawn as nothing: run \`payload generate:importmap\`, and see that each path is from the root of the project (or from admin.importMap.baseDir) and names its export after a #`)
+      }
       const misspelled = misspelt(options.i18n?.translations ?? {})
       if (misspelled.length) payload.logger.warn(`widgetsPlugin: some translations are of what the widgets do not say\n${misspelled.map(([language, key, meant]) => `  - ${language} "${key}": did you mean "${meant}"?`).join('\n')}`)
       // Payload's own come after every plugin; anything else was added by one that ran later still

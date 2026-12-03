@@ -169,7 +169,7 @@ The type is `ProblemCode`.
 | `widgetsPlugin: a widget is called by a slug that is taken` | Two widgets have the same slug, or one has a slug the dashboard or Payload already uses. Where other things are wrong as well, both are said in one line. |
 | The same when Payload starts | A field that only the settled collections lack. See [strict](#strict). |
 | `… was added to the config after the widgets were set up, and is no source` | A plugin that adds a collection runs after this one. Give it an `order` below 100, or list this plugin last. |
-| A widget is missing, or its component is not found | The import map is old: `payload generate:importmap`. |
+| `the import map has not got "…"` when Payload starts, or `"…" is not in the import map` on a tile | The import map is old, or the path is not from the root of the project: `payload generate:importmap`. |
 | "Not available to this account" | The collection's own access control refuses the read, or the widget's or its source's [`access`](./user-widgets-and-access.md#who-sees-what) does, or `userWidgets` no longer allows it. |
 | "This widget could not be read" | In production: the log has what is wrong. |
 | `What is read with overrideAccess has to say who it is for` when the config is built | A ready-made figure or chart has `overrideAccess`, and neither it nor its source has an `access`. |
