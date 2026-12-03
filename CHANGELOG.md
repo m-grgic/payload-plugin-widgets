@@ -14,6 +14,8 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** `every: 'day' | 'week' | 'month'` says what a bar of a chart over time stands for.
 - **Changed:** `userWidgets.access` is a Payload `Access`. A function of `{ req }` is one already.
 - **Added:** a source's `aliases`: the names it had before, so a widget set up under one of them keeps working.
+- **Added:** `Panel`, the tile alone around anything of your own, and `LinksTile`, a row of buttons, from
+  `payload-plugin-widgets/rsc`.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0

@@ -112,10 +112,17 @@ widget('shortcuts', { label: { en: 'Shortcuts', de: 'Verknüpfungen' }, Componen
 ```
 
 ```tsx
-import { gated, NoteTile } from 'payload-plugin-widgets/rsc'
+import { gated, LinksTile, Panel } from 'payload-plugin-widgets/rsc'
 
 export const Shortcuts = gated(async ({ req, widgetData }) => (
-  <NoteTile label="Shortcuts" text="Everything you need is one click away." link={{ href: '/admin/collections/orders', label: 'Orders' }} />
+  <LinksTile label="Shortcuts" links={[{ label: 'New order', href: '/admin/collections/orders/create' }, { label: 'Orders', href: '/admin/collections/orders' }]} />
+))
+
+// or anything at all, in the tile the others are drawn in
+export const Stock = gated(async ({ req }) => (
+  <Panel label="Stock" note="As of this morning" action={{ label: 'All', href: '/admin/collections/stock' }} name="stock">
+    <StockTable req={req} />
+  </Panel>
 ))
 ```
 
@@ -124,8 +131,15 @@ export const Shortcuts = gated(async ({ req, widgetData }) => (
 - `fields` and `data` give it settings of its own, read from `widgetData`.
 - `home` says who starts with it, as for a ready-made widget.
 
-The tiles themselves are exported too, to draw your own data the way the plugin draws its own: `Tile`, `ListTile`,
-`ChartTile`, `NoteTile` and `Notice`.
+The tiles are exported from `payload-plugin-widgets/rsc`:
+
+| | |
+| --- | --- |
+| `Panel` | The tile alone, around children of your own: `label`, `note`, `tone`, `action`, `after`, `name`, `kind`. |
+| `LinksTile` | A row of buttons: `links` of `{ label, href }`, and children for a button that is not a link. |
+| `NoteTile` | A text, with a link. |
+| `Notice` | What a tile says where there is nothing to show. |
+| `Tile`, `ListTile`, `ChartTile` | Your own data, drawn the way the plugin draws its own. |
 
 ## The context
 

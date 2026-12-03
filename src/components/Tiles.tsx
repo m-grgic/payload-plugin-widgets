@@ -473,6 +473,45 @@ export const ChartTile = ({ label, note, href, bars, empty, series, stacked, act
   )
 }
 
+/**
+ * The tile alone, around anything of a project's own: its label, a line under it, a link in its head, and what a
+ * stylesheet finds it by. What the other tiles are drawn in.
+ *
+ *   <Panel label="Stock" note="As of this morning" action={{ label: 'All', href: '/admin/collections/stock' }}>…</Panel>
+ */
+export const Panel = ({ label, note, tone = 'calm', kind = 'own', action, after, name, words, children }: Slots & {
+  label: string; note?: ReactNode; tone?: Tone
+  /** What it says it is, as `data-kind`. `'own'` where it is left out. */
+  kind?: string
+  words?: Toned; children?: ReactNode
+}) => (
+  <section className="widgets-tile widgets-tile--plain" {...marks(kind, tone, name)}>
+    <div className="widgets-tile__head">
+      <div>
+        <span className="widgets-tile__label">{label}<Spoken tone={tone} words={words} /></span>
+        {note ? <span className="widgets-tile__note">{note}</span> : null}
+      </div>
+      <Extra action={action} />
+    </div>
+    {children}
+    {after}
+  </section>
+)
+
+/** Places to go, as a row of buttons: each a link, or anything of a project's own in its place. */
+export const LinksTile = ({ label, note, links, action, after, name, children }: Slots & {
+  label: string; note?: ReactNode; links?: Array<{ label: string; href: string }>; children?: ReactNode
+}) => (
+  <Panel label={label} note={note} kind="links" action={action} after={after} name={name}>
+    <div className="widgets-quick">
+      {(links ?? []).map(link => (
+        <Link key={link.href + link.label} className="widgets-quick__item" href={link.href} {...(/^https?:/.test(link.href) ? { target: '_blank', rel: 'noreferrer' } : {})}>{link.label}</Link>
+      ))}
+      {children}
+    </div>
+  </Panel>
+)
+
 /** Something written for whoever looks at the page, with a link where there is one. */
 export const NoteTile = ({ label, text, link, name }: { label: string; text: string; link?: { href: string; label: string }; name?: string }) => (
   <section className="widgets-tile widgets-tile--plain widgets-note" {...marks('note', 'calm', name)}>

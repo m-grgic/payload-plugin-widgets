@@ -48,7 +48,7 @@
  *    `.widgets-legend` with `__mark`, `__total`, `__note`; `.widgets-quick` and `.widgets-note`. They keep their names.
  *    Everything here is in a layer, so a rule of the project's own wins whatever its selector.
  *
- * 3. What each tile says of itself: `data-kind` (figure, list, chart, notice, note), `data-tone` (calm, warn, bad),
+ * 3. What each tile says of itself: `data-kind` (figure, list, chart, notice, note, links, own), `data-tone` (calm, warn, bad),
  *    `data-view` (number, progress, sparkline; bars, columns, line), on a figure that is compared `data-trend` (up,
  *    down, flat), on a notice `data-notice` (error, denied, unset) and, on a ready-made widget, `data-widget` with its slug.
  *    In a chart, what goes below nothing has `data-signed` on what it is drawn in, and `data-below` on its part.
