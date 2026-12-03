@@ -214,7 +214,7 @@ list(tasks, { label: 'My tasks', list: 'upcoming', filter: 'open' })
 
 | Option | | |
 | --- | --- | --- |
-| `list` | `string` | One of the source's lists. Where it is left out, the first one a declared source declares; of a collection by its slug there is one, `latest`. |
+| `list` | `string` | One of the source's lists. Where it is left out, the first one a declared source declares, and the collection's own `latest` where it declares none. |
 | `limit` | `number` | How many rows: 6 where it is left out, 20 at most. |
 | `columns` | `string[]` | Fields of the collection: the list is then a table of them, in place of its own rows. |
 | `sort` | `string` | The field a table is sorted by, `-` before it for the other way round. The latest first where it is left out. |

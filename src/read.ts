@@ -135,7 +135,10 @@ const ranged = <P extends Pick>(context: Context, pick: P, kind: 'figure' | 'lis
   return { ...rest, ...context.range, ...(compare && begun ? { compare } : {}) } as P
 }
 
-const named = (context: Context, source: AnySource | string): AnySource | undefined => (typeof source === 'string' ? sourceCalled(context.sources, source) : source)
+// one given as it was declared is read as the plugin settled it, with what was found in its collection for what it
+// does not say itself (its list, its columns); one the plugin was not given is read as it is
+const named = (context: Context, source: AnySource | string): AnySource | undefined => (typeof source === 'string' ? sourceCalled(context.sources, source)
+  : Object.values(context.sources ?? {}).find(settled => settled === source || (settled.slug === source.slug && !!source.filters && settled.filters === source.filters)) ?? source)
 
 /**
  * The source a widget reads, for whoever asks: with what their access narrows it by, the context to read it with
@@ -409,11 +412,12 @@ const listOf = async (asked: Context, given: ListPick): Promise<ListReading & { 
   const { source, narrowed, context } = await from(asked, pick, 'list')
   await sound(context, source, pick, 'list')
   const list = source.lists?.[pick.list ?? Object.keys(source.lists ?? {})[0]]
-  if (!list) throw new Misconfigured([{ text: '{source} has no list to show', vars: { source: source.slug } }])
-  const { selection } = chosen(context, source, pick, list.filter, narrowed)
-  const limit = Math.max(1, Math.min(20, Number(pick.limit) || 6))
+  // a table is of the source's fields and needs no list of it
   const columns = (pick.columns ?? []).filter(column => source.columns?.[column])
-  if (columns.length) return { href: context.list(source.slug, selection.filter), ...await tableOf(context, source, selection, columns, pick.sort, limit) }
+  if (!list && !columns.length) throw new Misconfigured([{ text: '{source} has no list to show', vars: { source: source.slug } }])
+  const { selection } = chosen(context, source, pick, list?.filter, narrowed)
+  const limit = Math.max(1, Math.min(20, Number(pick.limit) || 6))
+  if (columns.length || !list) return { href: context.list(source.slug, selection.filter), ...await tableOf(context, source, selection, columns, pick.sort, limit) }
   return { href: context.list(source.slug, selection.filter), ...await list.read({ context, selection, source, limit }) }
 }
 

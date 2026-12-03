@@ -71,6 +71,7 @@ export interface Config {
     customers: Customer;
     orders: Order;
     tasks: Task;
+    'widgets-shared': WidgetsShared;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +83,7 @@ export interface Config {
     customers: CustomersSelect<false> | CustomersSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     tasks: TasksSelect<false> | TasksSelect<true>;
+    'widgets-shared': WidgetsSharedSelect<false> | WidgetsSharedSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -105,10 +107,13 @@ export interface Config {
     'revenue-and-orders': RevenueAndOrdersWidget;
     'tasks-donut': TasksDonutWidget;
     'latest-tasks': LatestTasksWidget;
+    'orders-table': OrdersTableWidget;
+    'orders-placed': OrdersPlacedWidget;
     'new-customers': NewCustomersWidget;
     figure: FigureWidget;
     records: RecordsWidget;
     chart: ChartWidget;
+    shared: SharedWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -206,6 +211,27 @@ export interface Task {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "widgets-shared".
+ */
+export interface WidgetsShared {
+  id: number;
+  label: string;
+  kind: 'figure' | 'records' | 'chart';
+  data:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  by?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -243,6 +269,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tasks';
         value: number | Task;
+      } | null)
+    | ({
+        relationTo: 'widgets-shared';
+        value: number | WidgetsShared;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -346,6 +376,18 @@ export interface TasksSelect<T extends boolean = true> {
   dueDate?: T;
   assignee?: T;
   estimate?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "widgets-shared_select".
+ */
+export interface WidgetsSharedSelect<T extends boolean = true> {
+  label?: T;
+  kind?: T;
+  data?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -488,6 +530,26 @@ export interface LatestTasksWidget {
     [k: string]: unknown;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders-table_widget".
+ */
+export interface OrdersTableWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders-placed_widget".
+ */
+export interface OrdersPlacedWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'x-small' | 'small' | 'medium';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -820,6 +882,16 @@ export interface ChartWidget {
     title?: string | null;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shared_widget".
+ */
+export interface SharedWidget {
+  data?: {
+    shared: number | WidgetsShared;
+  };
+  width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

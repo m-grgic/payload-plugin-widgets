@@ -381,6 +381,11 @@
   .widgets-preview[data-widget='figure'] .widgets-preview__tile {
     max-width: 340px;
   }
+  /* a picture of the widget: what is pressed under it is not part of it */
+  .widgets-preview__tile .widgets-share,
+  .widgets-preview__tile .widgets-tools {
+    display: none;
+  }
   .widgets-preview__tile[aria-busy] {
     opacity: 0.6;
   }

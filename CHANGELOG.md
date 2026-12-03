@@ -70,6 +70,9 @@ a change: see [UPGRADING.md](https://github.com/m-grgic/payload-plugin-widgets/b
   widget as its fields have it now, drawn by the server as whoever is signed in, and offers ready choices of the
   chosen source ("Revenue · This month", "How many · Status") that fill the fields in one press. Write the import
   map again (`payload generate:importmap`).
+- **Fixed:** a ready-made widget given a declared source itself (`list(orders, …)`) reads it with what was found
+  in its collection for what it does not say, as one given its name does: it has the collection's list and its
+  columns, where it said "orders has no list to show". A table needs no list at all.
 - **Changed:** the inspector also lists `layout.range`, whether widgets are shared, and a source's `columns`.
 - **Added:** a figure says when it needs attention and when it is urgent, by what it comes to:
   `tone: { warn: { above: 10 }, bad: { above: 25 } }`, or `below`, on `figure`, `readFigure` and `<Figure>`, and

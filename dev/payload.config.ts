@@ -84,6 +84,10 @@ export default buildConfig({
     widgetsPlugin({
       currency: 'EUR',
       sources: { orders },
+      // a period above the dashboard, for the figures and charts with none of their own
+      layout: { range: true },
+      // anybody signed in may hand a widget they set up to the others
+      userWidgets: { share: ({ req }) => !!req.user },
       // a way of the demo's own to draw a chart: a component for the browser, as a chart library's would be
       views: { donut: { kind: 'chart', label: 'A donut', Component: './components/Donut.tsx#Donut' } },
       widgets: [
@@ -97,6 +101,9 @@ export default buildConfig({
         chart('revenue-and-orders', orders, { label: 'Revenue and orders', filter: 'sold', measure: ['revenue', 'count'], by: 'time', period: 'last12', as: 'line' }),
         chart('tasks-donut', 'tasks', { label: 'Tasks by status', by: 'status', as: 'donut' }),
         list('latest-tasks', 'tasks', { label: 'Latest tasks', limit: 5 }),
+        list('orders-table', orders, { label: 'Orders', columns: ['number', 'status', 'total', 'placedAt'], sort: '-total', limit: 8 }),
+        // goes by the dashboard's period, and says when there are many
+        figure('orders-placed', orders, { label: 'Orders placed', tone: { warn: { above: 20 }, bad: { above: 100 } } }),
         chart('new-customers', 'customers', { label: 'New customers', by: 'time', period: 'last12', as: 'line' }),
       ],
     }),

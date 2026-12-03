@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Config, PayloadRequest } from 'payload'
-import { readList, widgetsPlugin } from '../src/index'
+import { readList, source, widgetsPlugin } from '../src/index'
 
 // A list asked for as a table: the fields it names are its columns, said as the admin would say them.
 
@@ -43,4 +43,21 @@ test('a list given columns is a table of those fields, sorted as it is asked', a
   await readList(req, 'orders', { columns: ['title'], sort: 'secret' } as never)
   assert.equal(asked.filter(one => one.sort).at(-1)?.sort, '-createdAt')
   assert.equal((await readList(req, 'orders')).columns, undefined)
+})
+
+test('a declared source handed over itself is read as the plugin settled it: with the list and the columns of its collection', async () => {
+  const orders = source('orders', { label: 'Orders', filters: { paid: { label: 'Paid', where: { status: { equals: 'paid' } } } } } as never)
+  const built = await widgetsPlugin({ sources: { orders } } as never)({ collections: [{ slug: 'orders', admin: { useAsTitle: 'title' }, fields }] } as unknown as Config)
+  const payload = {
+    config: { ...built, routes: { admin: '/admin' } },
+    collections: { orders: { config: { slug: 'orders', fields, flattenedFields: fields, access: { read: () => true }, hooks: {} } } },
+    db: { name: 'mongoose' },
+    logger: { warn: () => {}, info: () => {}, error: () => {} },
+    find: () => Promise.resolve({ docs, totalDocs: docs.length }),
+    count: () => Promise.resolve({ totalDocs: docs.length }),
+  }
+  const req = { payload, user: { id: 1, collection: 'users' }, headers: new Headers() } as unknown as PayloadRequest
+  // it declares no list: the collection's own is shown, and a table has its fields
+  assert.equal((await readList(req, orders as never)).rows.length, 2)
+  assert.deepEqual((await readList(req, orders as never, { columns: ['title', 'total'] } as never)).columns, ['Title', 'Total'])
 })
