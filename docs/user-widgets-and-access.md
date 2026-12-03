@@ -23,24 +23,24 @@ The settings are under three headings. A list has no "When".
 | In the drawer | For | What it says |
 | --- | --- | --- |
 | **What is counted** | | |
-| Of what | all | The source: a collection, or one the project declared. |
-| Which list | list | One of the source's lists, where it has more than one. |
-| Which ones | all | One of the source's filters, where it declares any. |
-| Only those where | all | Payload's own filter builder, over the collection's fields. On top of "Which ones". |
-| What about them, What is drawn | figure, chart | The measure. Empty is how many there are. |
-| Worked out as | figure, chart | Added up, the average, the lowest or the highest: for a measure that is a number field. |
-| Split by | chart | Time, or one of the source's groups. |
-| A series for each | chart | Another of the source's groups to tell every bar apart by. |
+| Collection | all | The source: a collection, or one the project declared. |
+| List | list | One of the source's lists, where it has more than one. |
+| Filter | all | One of the source's filters, where it declares any. |
+| Conditions | all | Payload's own filter builder, over the collection's fields. On top of "Filter". |
+| Measure | figure, chart | The measure. Empty is how many there are. |
+| Calculation | figure, chart | Added up, the average, the lowest or the highest: for a measure that is a number field. |
+| Group by | chart | Time, or one of the source's groups. |
+| Series | chart | Another of the source's groups to tell every bar apart by. |
 | **When** | | |
 | Period | figure, chart | Any time, today, before today, from today on, this month, this year, the last 30 days, the last 12 months, or between two dates. |
-| Going by | figure, chart | Which date the period goes by, where the source has more than one. |
+| Date field | figure, chart | Which date the period goes by, where the source has more than one. |
 | From, Until | figure, chart | The two dates of "Between two dates". Either may be left open. |
 | Compared with | figure | The period before. Only offered for a period that has a beginning. |
 | **How it looks** | | |
-| Drawn as | all | A number, progress or a sparkline; bars, columns or a line; and any view the project added. |
+| Display | all | A number, progress or a sparkline; bars, columns or a line; and any view the project added. |
 | Goal | figure | What the figure is set against. Progress is refused without one. |
-| Line under it | figure | What the note says, in place of the usual. |
-| How many rows | list | |
+| Subtitle | figure | What the note says, in place of the usual. |
+| Rows | list | |
 | Title | all | What the tile is called. Empty, it is named after what it shows ("Orders · Sold · Revenue"). |
 
 A click on a figure or on a bar leads to the collection's list view, filtered to exactly the records it counted.

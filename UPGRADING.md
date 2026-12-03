@@ -5,8 +5,8 @@ in each version is in the [changelog](./CHANGELOG.md).
 
 ## 0.6 → 0.7
 
-**Most projects need nothing.** Two things changed what a config is written like, both only where a source has a
-`read` or a `remark` of its own, or a project gave `userWidgets.access`.
+**Most projects need nothing.** What changed only matters where a source has a `read` or a `remark` of its own,
+where a project translates the drawer, or where it gave `userWidgets.access`.
 
 ### 1. `read` and `remark` take one object
 
@@ -32,6 +32,27 @@ The old way of calling the two still works. A `remark` that only counts another 
 `counted`, `amountOf` and `Selection` are exported from `payload-plugin-widgets` itself. They are still exported
 from `payload-plugin-widgets/advanced` too.
 
+### 2. Translation keys of the drawer
+
+Only where a project translates the widgets. The drawer's fields are called as dashboards call them, and a
+translation is found by the new name. As Payload starts it says which keys of a dictionary are no longer said.
+
+| Was | Is |
+| --- | --- |
+| Of what | Collection |
+| Which ones | Filter |
+| Only those where | Conditions |
+| What about them, What is drawn | Measure |
+| Worked out as | Calculation |
+| Split by | Group by |
+| A series for each | Series |
+| A bar for each | Interval |
+| Going by | Date field |
+| Drawn as | Display |
+| Line under it | Subtitle |
+| Which list | List |
+| How many rows | Rows |
+
 ### The slug need not come first
 
 Nothing to change: `figure('sold', invoices, { … })` works as it did. New widgets can leave the slug out,
@@ -39,7 +60,7 @@ Nothing to change: `figure('sold', invoices, { … })` works as it did. New widg
 off a widget that is already on people's dashboards unless the label makes the same one: under another slug it is
 another widget to Payload, and gone from where they put it.
 
-### 2. `userWidgets.access` is a Payload `Access`
+### 3. `userWidgets.access` is a Payload `Access`
 
 It is asked as Payload asks a collection, with `{ req }`, where it was handed the request alone.
 

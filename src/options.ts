@@ -300,7 +300,7 @@ export interface Options<G extends Sources = Sources> {
   layout?: Layout
   /**
    * Ways of your own to draw a widget, by the name a widget asks for one with (`as: 'donut'`); whoever sets one up
-   * in its drawer is offered them under "Drawn as".
+   * in its drawer is offered them under "Display".
    *
    *   views: { donut: { kind: 'chart', label: 'A donut', Component: 'src/components/Donut.tsx#Donut' } }
    */

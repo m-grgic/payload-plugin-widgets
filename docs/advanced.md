@@ -10,7 +10,7 @@ Three steps, each further from the tiles. The data without any tile is on
 
 ## A view
 
-A view is a component of your own for one of the three kinds. It is offered under "Drawn as" in the drawer, and
+A view is a component of your own for one of the three kinds. It is offered under "Display" in the drawer, and
 asked for with `as`:
 
 ```ts

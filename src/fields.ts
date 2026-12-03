@@ -62,13 +62,13 @@ export const setUp = (settings: Settings): Widget[] => {
 
   const title: Field = { name: 'title', type: 'text', label: 'Title', admin: { description: 'Leave empty to have it named after what it shows.' } }
   const from: Field = {
-    name: 'source', type: 'select', label: 'Of what', required: true,
+    name: 'source', type: 'select', label: 'Collection', required: true,
     options: Object.entries(sources).map(([name, source]) => ({ label: label(source.label ?? worded(source.slug)), value: name })),
     filterOptions: forViewer as never,
     admin: { components: { Field: { path: `${FIELDS}#SourceField`, clientProps: { collections } } } },
   }
   const filter: Field = {
-    name: 'filter', type: 'select', label: 'Which ones',
+    name: 'filter', type: 'select', label: 'Filter',
     options: choices(source => labels(source.filters)),
     filterOptions: ofSource as never,
     admin: { condition: has(source => source.filters), description: 'Leave empty for all of them.' },
@@ -77,7 +77,7 @@ export const setUp = (settings: Settings): Widget[] => {
   const where: Field[] = [
     { name: 'relatedCollection', type: 'text', admin: { components: { Field: `${FIELDS}#Unseen` } } },
     {
-      name: 'where', type: 'json', label: 'Only those where',
+      name: 'where', type: 'json', label: 'Conditions',
       admin: { components: { Field: { path: `${FIELDS}#WhereField`, clientProps: { collections } } } },
     },
   ]
@@ -85,7 +85,7 @@ export const setUp = (settings: Settings): Widget[] => {
   const between = (data: unknown, sibling: { period?: unknown } | undefined) => sibling?.period === 'custom'
   const dates: Field[] = [
     {
-      name: 'date', type: 'select', label: 'Going by',
+      name: 'date', type: 'select', label: 'Date field',
       options: choices(source => source.dates ?? {}),
       filterOptions: ofSource as never,
       admin: { condition: has(source => source.dates, 1), description: 'Leave empty for the usual date.' },
@@ -101,7 +101,7 @@ export const setUp = (settings: Settings): Widget[] => {
     return !!measure?.amount && !measure.counts
   }
   const calc: Field = {
-    name: 'calc', type: 'select', label: 'Worked out as', defaultValue: 'sum',
+    name: 'calc', type: 'select', label: 'Calculation', defaultValue: 'sum',
     options: [{ label: 'Added up', value: 'sum' }, { label: 'On average', value: 'avg' }, { label: 'The lowest', value: 'min' }, { label: 'The highest', value: 'max' }],
     admin: { condition: reckons },
   }
@@ -120,7 +120,7 @@ export const setUp = (settings: Settings): Widget[] => {
       ...Object.entries(VIEWS[kind]).map(([value, text]) => ({ label: text as Label, value })),
       ...Object.entries(settings.views).filter(([, view]) => view.kind === kind).map(([value, view]) => ({ label: view.label, value })),
     ]
-    return options.length > 1 ? [{ name: 'as', type: 'select', label: 'Drawn as', defaultValue: options[0].value, options: options.map(option => ({ ...option, label: label(option.label) })) } as Field] : []
+    return options.length > 1 ? [{ name: 'as', type: 'select', label: 'Display', defaultValue: options[0].value, options: options.map(option => ({ ...option, label: label(option.label) })) } as Field] : []
   }
 
   /**
@@ -136,7 +136,7 @@ export const setUp = (settings: Settings): Widget[] => {
         part('What is counted', [
           from, filter, ...where,
           {
-            name: 'measure', type: 'select', label: 'What about them',
+            name: 'measure', type: 'select', label: 'Measure',
             options: choices(source => labels(source.measures)),
             filterOptions: ofSource as never,
             admin: { description: 'Leave empty for how many there are.' },
@@ -155,7 +155,7 @@ export const setUp = (settings: Settings): Widget[] => {
           // it is needed where it is drawn as progress, and said in the line under it however it is drawn, so it is always offered
           { name: 'goal', type: 'number', label: 'Goal', min: 0, validate: needsGoal, admin: { description: 'What it is set against. Leave empty for none.' } },
           {
-            name: 'note', type: 'text', label: 'Line under it',
+            name: 'note', type: 'text', label: 'Subtitle',
             admin: { description: 'Leave empty for the usual one. It can use {value}, {note}, {previous}, {change}, {goal}, {percent} and {left}.' },
           },
           title,
@@ -169,7 +169,7 @@ export const setUp = (settings: Settings): Widget[] => {
         part('What is counted', [
           from,
           {
-            name: 'list', type: 'select', label: 'Which list',
+            name: 'list', type: 'select', label: 'List',
             options: choices(source => labels(source.lists)),
             filterOptions: ofSource as never,
             admin: { condition: has(source => source.lists, 1) },
@@ -177,7 +177,7 @@ export const setUp = (settings: Settings): Widget[] => {
           filter, ...where,
         ]),
         part('How it looks', [
-          { name: 'limit', type: 'number', label: 'How many rows', defaultValue: 6, min: 1, max: 20 },
+          { name: 'limit', type: 'number', label: 'Rows', defaultValue: 6, min: 1, max: 20 },
           ...drawn('list'),
           title,
         ]),
@@ -189,19 +189,19 @@ export const setUp = (settings: Settings): Widget[] => {
         part('What is counted', [
           from, filter, ...where,
           {
-            name: 'measure', type: 'select', label: 'What is drawn',
+            name: 'measure', type: 'select', label: 'Measure',
             options: choices(source => labels(source.measures, (measure: { amount?: unknown }) => !!measure.amount)),
             filterOptions: ofSource as never,
             admin: { description: 'Leave empty for how many there are.' },
           },
           calc,
           {
-            name: 'by', type: 'select', label: 'Split by', defaultValue: 'time',
+            name: 'by', type: 'select', label: 'Group by', defaultValue: 'time',
             options: [{ label: 'Over time', value: 'time' }, ...choices(source => (source.groups ?? {}) as Record<string, Label>)],
             filterOptions: ofSource as never,
           },
           {
-            name: 'series', type: 'select', label: 'A series for each',
+            name: 'series', type: 'select', label: 'Series',
             options: choices(source => (source.groups ?? {}) as Record<string, Label>),
             filterOptions: ofSource as never,
             admin: { condition: has(source => source.groups, 1), description: 'Leave empty for one.' },
@@ -210,7 +210,7 @@ export const setUp = (settings: Settings): Widget[] => {
         part('When', [
           period, ...dates,
           {
-            name: 'every', type: 'select', label: 'A bar for each',
+            name: 'every', type: 'select', label: 'Interval',
             options: [{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }, { label: 'Month', value: 'month' }],
             admin: { condition: (data, sibling) => !sibling?.by || sibling.by === 'time', description: 'Only over time. Leave empty for a day up to two months, a month beyond.' },
           },

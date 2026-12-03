@@ -21,7 +21,7 @@ where: { or: [{ status: { equals: 'paid' } }, { and: [{ status: { equals: 'shipp
 ```
 
 A widget's `where` is on top of its `filter`, where it has both. In the drawer it is Payload's own filter builder,
-"Only those where".
+"Conditions".
 
 ## Typed against the collection
 
@@ -143,6 +143,6 @@ is there:
 2. `custom.widgets.date` on the collection,
 3. `createdAt`.
 
-A widget can go by another with `date`; in the drawer that is "Going by", where the source has more than one.
+A widget can go by another with `date`; in the drawer that is "Date field", where the source has more than one.
 A date has to be a date field of the record itself. One in the rows of an array is refused:
 `"items.shippedAt" of orders is in the rows of an array: a period goes by a date of the record itself`.

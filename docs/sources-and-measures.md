@@ -135,7 +135,7 @@ widgetsPlugin({
 | `label` | The collection's own where it is left out. |
 | `access` | [Who it is for](./user-widgets-and-access.md#who-sees-what), as Payload asks it of a collection. Whoever the collection lets read it where it is left out. |
 | `date` | The date a period and a chart over time go by. |
-| `dates` | Other dates a period may go by, with what to call them: offered under "Going by" in the drawer. |
+| `dates` | Other dates a period may go by, with what to call them: offered under "Date field" in the drawer. |
 | `discover` | `false` to have only what is declared here. Otherwise what the plugin finds is there too. |
 | `draft` | The collection keeps drafts: read the latest version of each. |
 | `filters` | Each a `where`, typed against the collection, or a function of the [context](./advanced.md#the-context) that gives one, for filters that depend on who is looking: `mine: { where: ({ as }) => ({ assignee: { equals: as.user.id } }) }`. Named after its key where it has no `label`. A [`note`](#what-a-count-says-under-it) says what is worth saying under the number of them. |
