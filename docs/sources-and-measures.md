@@ -7,6 +7,7 @@
 - [A measure written out](#a-measure-written-out)
 - [A list](#a-list)
 - [Formulas](#formulas)
+- [Formats](#formats)
 
 ## Sources
 
@@ -79,7 +80,7 @@ Under `custom.widgets`, a collection or a field says what it is to the widgets:
 | On a field | |
 | --- | --- |
 | `false` | left out |
-| `format` | `'number'`, `'money'` or `'hours'`. **Hours are kept in minutes.** |
+| `format` | How the number is written: see [formats](#formats). `'number'` where it is left out. |
 | `currency` | where it is money: the name of the field that holds a record's currency |
 
 The types are `CollectionHint` and `FieldHint`.
@@ -265,3 +266,21 @@ fields. They are checked as the config is built too, and each of these is said w
 - A formula reads the rows of one array, with whatever it likes of the record around them.
 
 These are read record by record: see [limits and performance](./limits-and-performance.md).
+
+## Formats
+
+What a measure's `format`, a field's hint and `sum(…)` take:
+
+| | Kept as | Written as |
+| --- | --- | --- |
+| `'number'` | 12300 | 12,300 |
+| `'compact'` | 12300 | 12.3K |
+| `'money'` | 1250.5 | €1,250.50, in the record's currency where the measure names its field |
+| `'hours'` | 150, **minutes** | 2.5 h |
+| `'duration'` | 150, **minutes** | 2h 30m |
+| `'percent'` | 42 | 42% |
+| `'share'` | 0.42 | 42% |
+| `{ unit: 'kg', digits: 1 }` | 12.25 | 12.3 kg |
+
+Each is written in the locale of whoever looks. The plugin's [`format`](./configuration.md#languages-time-and-numbers) option is
+asked first, for every one of them, and what it leaves undefined is written as above.

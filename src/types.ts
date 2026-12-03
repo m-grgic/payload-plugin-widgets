@@ -27,8 +27,20 @@ export const VIEWS = {
  * handed what the tile would be made of (see `FigureViewProps`, `ListViewProps` and `ChartViewProps` in ./components).
  */
 export interface View { kind: Kind; label: Label; Component: string }
-/** How a number is written: as it is, as an amount in a currency, or as hours, which are kept in minutes. */
-export type Format = 'number' | 'money' | 'hours'
+/**
+ * How a number is written:
+ *
+ * - `'number'` as it is, `'compact'` shortened ("12K", "3.4M");
+ * - `'money'` as an amount in a currency;
+ * - `'hours'` as hours and `'duration'` as hours and minutes ("2h 30m"), both of what is kept in minutes;
+ * - `'percent'` as a percentage of what is kept as one (42 is "42%"), `'share'` of what is kept as a part of one (0.42 is "42%");
+ * - `{ unit: 'kg' }` with a unit after it, to as many `digits` after the point as it says (one where it is left out).
+ */
+export type Format = 'number' | 'compact' | 'money' | 'hours' | 'duration' | 'percent' | 'share' | { unit: string; digits?: number }
+
+/** Whether two numbers are written the same way, and so can be drawn against one scale. */
+export const sameFormat = (one: Format, other: Format) =>
+  (typeof one === 'object' && typeof other === 'object' ? one.unit === other.unit : one === other)
 /** How the numbers of many records are made one: added up, their average, the lowest or the highest of them. */
 export type Calc = 'sum' | 'avg' | 'min' | 'max'
 export const CALCS: readonly Calc[] = ['sum', 'avg', 'min', 'max']
@@ -109,6 +121,8 @@ export interface Context {
   number: (value: number) => string
   hours: (minutes: number) => string
   money: (amount: number, currency: string) => string
+  /** A number written the way a `Format` says. Where a context has none, hours and plain numbers are all it writes. */
+  format?: (value: number, format: Format) => string
   /** Amounts per currency as one text. */
   total: (totals: Map<string, number>) => string
   day: (date: string) => string
@@ -487,7 +501,7 @@ export const records = <S extends CollectionSlug, const K extends keyof Doc<S> &
 export const shown = (context: Context, format: Format, totals: Map<string, number>) => {
   if (format === 'money') return totals.size ? context.total(totals) : context.money(0, context.currency)
   const amount = [...totals.values()].reduce((sum, value) => sum + value, 0)
-  return format === 'hours' ? context.hours(amount) : context.number(amount)
+  return context.format ? context.format(amount, format) : format === 'hours' ? context.hours(amount) : context.number(amount)
 }
 
 /** The records' amounts made one as the measure has it, per currency where they are money. */

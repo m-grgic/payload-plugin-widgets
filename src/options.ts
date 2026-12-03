@@ -348,7 +348,7 @@ export interface Settings {
   timeZone: string
   weekStartsOn: number
   currency: string
-  /** A number as it is shown: an amount in a currency, a plain number, or hours. */
+  /** A number as it is shown: an amount in a currency, a plain number, hours, or any other way a `Format` says. */
   format: (value: number, style: Format, locale: string, currency?: string) => string
   sums: 'database' | 'records'
   /** In seconds; nought for nothing kept. */
@@ -399,6 +399,16 @@ export const settled = (options: Options, config: Config): Settings => {
       const own = options.format?.(value, { style, locale, ...(currency ? { currency } : {}) })
       if (own !== undefined) return own
       if (style === 'money') return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
+      if (style === 'compact') return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+      if (style === 'percent' || style === 'share') return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(style === 'share' ? value : value / 100)
+      if (style === 'duration') {
+        // what is kept in minutes, as hours and what is left of them: "2h 30m", "45m"
+        const minutes = Math.round(Math.abs(value))
+        const part = (count: number, unit: string) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' }).format(count)
+        const said = [...(minutes >= 60 ? [part(Math.floor(minutes / 60), 'hour')] : []), ...(minutes % 60 || minutes < 60 ? [part(minutes % 60, 'minute')] : [])].join(' ')
+        return value < 0 ? `−${said}` : said
+      }
+      if (typeof style === 'object') return `${value.toLocaleString(locale, { maximumFractionDigits: style.digits ?? 1 })} ${style.unit}`
       // hours as the language writes them: "14 hr", "14 h", "14 Std."
       return value.toLocaleString(locale, { maximumFractionDigits: 1, ...(style === 'hours' ? { style: 'unit', unit: 'hour', unitDisplay: 'short' } : {}) })
     },

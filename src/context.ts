@@ -50,6 +50,8 @@ export const contextFor = (req: PayloadRequest, data: Record<string, unknown> = 
     t,
     plural,
     number: value => settings.format(value, 'number', locale),
+    // hours are kept in minutes
+    format: (value, format) => (format === 'money' ? money(value, settings.currency) : settings.format(format === 'hours' ? value / 60 : value, format, locale)),
     hours: minutes => settings.format(minutes / 60, 'hours', locale),
     money,
     total: totals => [...totals].map(([currency, amount]) => money(amount, currency)).join(' + '),

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Config, Field } from 'payload'
 import { chart, figure, list, source, widget, widgetsPlugin, type Layout } from '../src/index'
+import { settled } from '../src/options'
 
 const config = () => ({
   collections: [
@@ -106,4 +107,17 @@ test('the starting dashboard is laid out as the widgets and the layout say', asy
   // a figure given more than a figure's widest can be dragged that far
   const built = await widgetsPlugin({ widgets: [figure('wide', 'posts', { label: 'Posts', width: 'full' })] })(config())
   assert.equal((dashboard(built).widgets[0] as unknown as { maxWidth: string }).maxWidth, 'full')
+})
+
+test('a number is written the way its format says', () => {
+  const { format } = settled({}, { collections: [] } as unknown as Config)
+  const said = (value: number, style: Parameters<typeof format>[1]) => format(value, style, 'en-GB').replace(/ | /g, ' ')
+  assert.equal(said(12_300, 'compact'), '12.3k')
+  assert.equal(said(42, 'percent'), '42%')
+  assert.equal(said(0.425, 'share'), '42.5%')
+  assert.equal(said(150, 'duration'), '2h 30m')
+  assert.equal(said(45, 'duration'), '45m')
+  assert.equal(said(120, 'duration'), '2h')
+  assert.equal(said(12.25, { unit: 'kg' }), '12.3 kg')
+  assert.equal(said(12.25, { unit: 'kg', digits: 0 }), '12 kg')
 })

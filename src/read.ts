@@ -6,7 +6,7 @@ import { momentAt, months, timed as atMoments } from './when'
 import { fieldsIn, found as located } from './formula'
 import { once } from './memo'
 import { countOf, made, ranking, recordsOf, REST, tallied, TimedOut, type Cell, type Dim, type Keep } from './tally'
-import { amountOf, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
+import { amountOf, sameFormat, CALLED, calcOf, labelled, nameOf, reckoned, selected, Selection, shown, type Amount, type AnySource, type Context, type Format, type Label, type ListReading, type Compare, type Every, type Measure, type More, type Period, type Reading, type Reckoned, type Tone } from './types'
 
 // What a widget shows, read out of a source: a figure, a short list, or bars over time or by group.
 // The same three serve the dashboard and any other page, which may pass a scope: one project, one client.
@@ -565,7 +565,7 @@ const chartOf = async (asked: Context, pick: ChartPick): Promise<ChartReading> =
 
   // what counts the same thing is drawn against the same height
   const peakOf = (drawn: Bar[]) => Math.max(...drawn.map(bar => Math.abs(bar.amount)), 0)
-  const alike = parts.every(part => part.amount.format === first.amount.format)
+  const alike = parts.every(part => sameFormat(part.amount.format, first.amount.format))
   const shared = Math.max(...series.map(one => peakOf(one.bars)), 0)
   return {
     note, href, empty, bars,

@@ -3,6 +3,17 @@
 What changed in each version that was published. The versions follow [semantic versioning](https://semver.org);
 until 1.0.0 a minor version may change what a config is written like, and says so here.
 
+## 0.7.0
+
+- **Added:** a widget says its own `width`, and the plugin takes a `layout`: `collections: false` leaves Payload's
+  collection cards out of the starting dashboard, `order: 'given'` keeps the widgets in the order they are
+  listed, and `arrange` has the last word for whoever asks.
+- **Added:** the periods `week`, `quarter`, `lastMonth`, `lastYear`, `last7` and `last90`. `from` and `to` are each
+  a date or a moment, and are the period where none is named.
+- **Added:** `compare: 'year'` sets a figure against the same days a year before.
+- **Added:** `every: 'day' | 'week' | 'month'` says what a bar of a chart over time stands for.
+- **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
+
 ## 0.6.0
 
 Filters typed against the collections, a config that stops where it names what is not there, limits on what a
