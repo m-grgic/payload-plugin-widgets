@@ -121,3 +121,14 @@ test('a number is written the way its format says', () => {
   assert.equal(said(12.25, { unit: 'kg' }), '12.3 kg')
   assert.equal(said(12.25, { unit: 'kg', digits: 0 }), '12 kg')
 })
+
+test('a widget set up under a name its source had before reads the source of today', async () => {
+  const { renamed } = await import('../src/options')
+  const sources = { sales: source('orders', { aliases: ['orders-old'] }) }
+  assert.deepEqual(
+    renamed(sources, { source: 'orders-old', measure: 'orders-old.count', title: 'orders-old', by: 'time' }),
+    { source: 'sales', measure: 'sales.count', title: 'orders-old', by: 'time' },
+  )
+  const kept = { source: 'elsewhere', measure: 'elsewhere.count' }
+  assert.equal(renamed(sources, kept), kept)
+})

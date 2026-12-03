@@ -419,6 +419,11 @@ export interface Source<
    * functions serve. A filter in place of `true` leaves its widgets only those records.
    */
   access?: Access
+  /**
+   * The names it was kept under before: a widget somebody set up when it was called one of them goes on showing
+   * what it showed. Without it, a declared source that is renamed leaves those widgets saying they are not set up.
+   */
+  aliases?: string[]
   /** Left as it is declared: nothing the plugin finds in the collection by itself is added to it. */
   discover?: boolean
   /** The collection keeps drafts: the admin lists the latest version of each, and so do the widgets. */
@@ -468,6 +473,11 @@ export const source = <
    * there too: a sum for each number field, a group for each select and relationship, a list of the latest.
    */
   discover?: boolean
+  /**
+   * The names it was kept under before: a widget somebody set up when it was called one of them goes on showing
+   * what it showed. Without it, a declared source that is renamed leaves those widgets saying they are not set up.
+   */
+  aliases?: string[]
   draft?: boolean
   date?: Paths<Doc<S>, string>
   /** The other dates a widget can go by instead, each with what to call it: `{ dueDate: 'Due' }`. */

@@ -321,8 +321,12 @@ export interface Limits {
 
 /** Which of the widgets set up in the drawer there are, and for whom. */
 export interface UserWidgets {
-  /** Who may have them on their dashboard, asked for every request: a widget set up by somebody it no longer lets shows nothing. */
-  access?: (args: { req: PayloadRequest }) => boolean | Promise<boolean>
+  /**
+   * Who may have them on their dashboard, asked for every request: a widget set up by somebody it no longer lets
+   * shows nothing. A Payload `Access`, so the one a collection has can be given as it is; a `Where` it answers with
+   * counts as a yes, there being no one record to hold it against.
+   */
+  access?: Access
   /** Which kinds are offered: all three where it is left out. */
   kinds?: Array<'figure' | 'list' | 'chart'>
   /** Which sources they may be of, by the name a source is given or its collection: any where it is left out. */
@@ -422,6 +426,19 @@ export const settingsOf = (payload: Payload): Settings => {
   const found = (payload.config.custom as Record<string, unknown> | undefined)?.[KEY]
   if (!found) throw new Error('The widgets plugin is not in the Payload config: add widgetsPlugin() to its plugins')
   return found as Settings
+}
+
+/**
+ * What a widget somebody set up kept, said in the names of today: where the source it names has been renamed and
+ * says so in its `aliases`, its name and every choice kept as `source.name` are the new one's.
+ */
+export const renamed = (sources: Record<string, AnySource>, data: Record<string, unknown>): Record<string, unknown> => {
+  const was = typeof data.source === 'string' ? data.source : undefined
+  if (!was || sources[was]) return data
+  const now = Object.entries(sources).find(([, source]) => source.aliases?.includes(was))?.[0]
+  if (!now) return data
+  return Object.fromEntries(Object.entries(data).map(([key, value]) =>
+    [key, key === 'source' ? now : typeof value === 'string' && value.startsWith(`${was}.`) ? `${now}${value.slice(was.length)}` : value]))
 }
 
 /** A source by the name it is kept under, or by its collection. */

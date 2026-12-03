@@ -1,4 +1,5 @@
 import type { PayloadRequest } from 'payload'
+import { accessArgs } from './versions'
 import { once } from './memo'
 import type { Settings, UserWidgets } from './options'
 import type { AnySource } from './types'
@@ -45,7 +46,7 @@ export const userMay = async (settings: Settings, req: PayloadRequest, kind: Kin
   const access = rule.access
   return once(req, ['userWidgets'], async () => {
     try {
-      return !!await access({ req })
+      return !!await access(accessArgs(req, 'payload-preferences'))
     } catch {
       return false
     }

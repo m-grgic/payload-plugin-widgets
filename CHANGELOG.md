@@ -12,6 +12,8 @@ until 1.0.0 a minor version may change what a config is written like, and says s
   a date or a moment, and are the period where none is named.
 - **Added:** `compare: 'year'` sets a figure against the same days a year before.
 - **Added:** `every: 'day' | 'week' | 'month'` says what a bar of a chart over time stands for.
+- **Changed:** `userWidgets.access` is a Payload `Access`. A function of `{ req }` is one already.
+- **Added:** a source's `aliases`: the names it had before, so a widget set up under one of them keeps working.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0

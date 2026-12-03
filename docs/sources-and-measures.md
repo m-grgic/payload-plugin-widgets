@@ -150,6 +150,13 @@ with it saying they are not set up.
 A filter the types cannot follow, such as a path through a relationship, is given with `raw(…)`. See
 [where and dates](./where-and-dates.md#what-the-types-cannot-follow).
 
+A declared source is kept by the name it is given in `sources`, and the widgets people set up remember that name.
+Renaming it would leave them saying they are not set up, unless it says what it was called:
+
+```ts
+sources: { sales: source('orders', { aliases: ['orders'], … }) }
+```
+
 ## A measure written out
 
 This is for what a sum of one field does not say:

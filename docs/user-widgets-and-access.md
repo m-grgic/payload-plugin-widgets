@@ -72,7 +72,7 @@ widgetsPlugin({ userWidgets: false })                             // none; the r
 | --- | --- |
 | `kinds` | Which of `'figure'`, `'list'` and `'chart'` are offered. All three where it is left out. |
 | `sources` | Which sources they may be of. Any where it is left out. |
-| `access` | Who may have them: `({ req }) => boolean \| Promise<boolean>`. This is not a Payload `Access`: a `Where` is not taken. One that throws is a no. |
+| `access` | Who may have them: a Payload `Access`, so one a collection already has can be given as it is. A `Where` it answers with counts as a yes. One that throws is a no. |
 
 `kinds` and `sources` narrow what the drawer offers. All three are asked again on every request, `access` once a
 request. A widget set up before something was taken away says "Not available to this account", and shows nothing

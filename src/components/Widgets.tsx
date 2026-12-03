@@ -1,7 +1,7 @@
 import React from 'react'
 import type { Where, WidgetServerProps } from 'payload'
 import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerComponent'
-import { mayUse, settingsOf } from '../options'
+import { mayUse, renamed, settingsOf } from '../options'
 import { dataFor, userMay } from '../users'
 import { CALCS, type Measure, type Period, type Reckoned } from '../types'
 import { Chart, Figure, Records } from './index'
@@ -54,7 +54,8 @@ const refused = async (req: WidgetServerProps['req'], kind: 'figure' | 'list' | 
   return <Notice label={t(label)} note={t('Not available to this account')} kind="denied" />
 }
 
-export const FigureWidget = async ({ req, widgetData: data }: WidgetServerProps) => {
+export const FigureWidget = async ({ req, widgetData }: WidgetServerProps) => {
+  const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'Figure')
   const denied = await refused(req, 'figure', 'Figure', data)
   if (denied) return denied
@@ -68,14 +69,16 @@ export const FigureWidget = async ({ req, widgetData: data }: WidgetServerProps)
   )
 }
 
-export const RecordsWidget = async ({ req, widgetData: data }: WidgetServerProps) => {
+export const RecordsWidget = async ({ req, widgetData }: WidgetServerProps) => {
+  const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'List')
   const denied = await refused(req, 'list', 'List', data)
   if (denied) return denied
   return <Records req={req} owned {...picked(data)} list={chosen(data.list, data.source)} limit={Number(data.limit) || undefined} />
 }
 
-export const ChartWidget = async ({ req, widgetData: data }: WidgetServerProps) => {
+export const ChartWidget = async ({ req, widgetData }: WidgetServerProps) => {
+  const data = widgetData && renamed(settingsOf(req.payload).sources, widgetData)
   if (!data?.source) return unset(req, 'Chart')
   const denied = await refused(req, 'chart', 'Chart', data)
   if (denied) return denied
