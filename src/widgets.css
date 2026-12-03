@@ -143,10 +143,7 @@
   .widgets-tile[data-tone=bad] .widgets-tile__label:before {
     background: var(--widgets-bad, var(--theme-error-500, var(--color-icon-danger)));
   }
-  /* a figure is as wide as its cell, so its number can be as large as there is room for */
-  .widgets-tile[data-kind=figure] {
-    container-type: inline-size;
-  }
+  /* a tile is as wide as its cell (see the foot of this sheet), so a figure's number can be as large as there is room for */
   .widgets-tile__value {
     font-size: var(--widgets-value-size, clamp(18px, 12cqi, 28px));
     overflow-wrap: anywhere;
@@ -803,5 +800,83 @@
   }
   .widgets-columns[data-many='stacked'] .widgets-columns__bar span {
     border-radius: 0;
+  }
+
+  /* a tile in a narrow cell, or on a phone: what it says is put one under the other, where it was side by side */
+  .widgets-tile {
+    container-type: inline-size;
+  }
+  @container (max-width: 280px) {
+    /* a bar under what it is of and what it comes to */
+    .widgets-chart li > a,
+    .widgets-chart li > div {
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+    }
+    .widgets-chart__label {
+      grid-area: 1 / 1;
+    }
+    .widgets-chart__value {
+      grid-area: 1 / 2;
+    }
+    .widgets-chart__bar,
+    .widgets-chart__bars {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    /* a row's detail under its title, which is said in full */
+    .widgets-tile__rows a {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .widgets-tile__rows span:first-child {
+      white-space: normal;
+    }
+    /* the ring over what its parts are */
+    .widgets-donut {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .widgets-donut svg {
+      align-self: center;
+    }
+    .widgets-donut__parts {
+      flex-basis: auto;
+    }
+  }
+  /* nothing moves for whoever asked that nothing should */
+  @media (prefers-reduced-motion: reduce) {
+    .widgets-tile,
+    .widgets-tile * {
+      transition: none;
+      animation: none;
+    }
+  }
+  /* where the system picks the colours, a background is drawn as none: a bar is the text's colour, and the series
+     keep their own, which is all that tells them apart */
+  @media (forced-colors: active) {
+    .widgets-chart__bar span,
+    .widgets-columns__bar span,
+    .widgets-tile__progress span {
+      background: CanvasText;
+    }
+    .widgets-tile [data-series],
+    .widgets-legend__mark,
+    .widgets-tip__mark {
+      forced-color-adjust: none;
+    }
+    .widgets-chart__bar {
+      border: 1px solid CanvasText;
+    }
+  }
+  /* on paper: a tile is not cut in two, and nothing that waits for a pointer is drawn */
+  @media print {
+    .widgets-tile {
+      break-inside: avoid;
+    }
+    .widgets-tip,
+    .widgets-tile__add,
+    .widgets-tile__action {
+      display: none;
+    }
   }
 }

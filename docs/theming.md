@@ -29,6 +29,7 @@ Each one falls back to the admin's own:
 | `--widgets-text`, `--widgets-muted`, `--widgets-label` | what it says; what it says under that (notes, the details of a row, a bar's amount); what it is called |
 | `--widgets-label-size`, `--widgets-value-size`, `--widgets-text-size`, `--widgets-note-size` | |
 | `--widgets-chart-height`, `--widgets-spark-height` | how tall columns and a line are drawn, and the line under a figure |
+| `--widgets-donut-size` | how far across a donut is |
 | `--widgets-series-1` … `--widgets-series-8` | the colours of a chart's series, in this order; a ninth is drawn as the first again |
 
 Other variables in the stylesheet are its own workings and not for a project to set: `--widgets-at`,
@@ -63,6 +64,7 @@ Their names stay the same:
 | `.widgets-chart` | bars: with `__label`, `__bar`, `__value` |
 | `.widgets-columns` | with `__bar`, `__label` |
 | `.widgets-line` | with `__plot`, `__stroke`, `__area`, `__zero`, `__point`, `__dot`, `__labels`; `.widgets-line--spark` under a figure |
+| `.widgets-donut` | with `__slice`, `__parts`, `__share` |
 | `.widgets-scale` | with `__tick`: what the top of columns or a line comes to, and nought |
 | `.widgets-tip` | with `__label`, `__value`, `__mark`: what a column or a point comes to, on the pointer and on focus |
 | `.widgets-legend` | with `__mark`, `__total`, `__note` |
@@ -77,7 +79,7 @@ Each tile says these of itself:
 | --- | --- |
 | `data-kind` | `figure`, `list`, `chart`, `notice`, `note` |
 | `data-tone` | `calm`, `warn`, `bad` |
-| `data-view` | `number`, `progress`, `sparkline`; `bars`, `columns`, `line` |
+| `data-view` | `number`, `progress`, `sparkline`; `bars`, `columns`, `line`, `area`, `donut`, `share` |
 | `data-trend` | on a figure that is compared: `up`, `down`, `flat` |
 | `data-notice` | on a notice: `error`, `denied`, `unset` |
 | `data-widget` | the slug of a ready-made widget, or the `name` a component was given |
@@ -91,6 +93,19 @@ Each tile says these of itself:
 .widgets-tile[data-widget='unpaid-invoices'] { --widgets-value-size: 40px; }
 .widgets-tile[data-tone='bad'] { --widgets-border: var(--theme-error-500); }
 ```
+
+## Narrow cells, paper and the system's settings
+
+Every tile is a container (`container-type: inline-size`). In a cell under 280px, and so on a phone, a bar is put
+under what it is of, a row's detail under its title, and a donut over its parts. Write a rule of your own the same
+way:
+
+```css
+@container (max-width: 280px) { .widgets-legend { display: none; } }
+```
+
+Nothing moves under `prefers-reduced-motion`. Where the system picks the colours (`forced-colors`), a bar is the
+colour of the text and the series keep their own. Printed, a tile is not cut in two.
 
 ## The stylesheet by itself
 

@@ -35,6 +35,8 @@ until 1.0.0 a minor version may change what a config is written like, and says s
 - **Added:** a chart is drawn `as: 'area'`, `'donut'` or `'share'` (columns that each come to a hundred percent).
   A view of your own called `donut`, `area` or `share` is still drawn, in place of the plugin's. A line names up
   to five of its points, where it named the first and the last.
+- **Added:** every tile is a container: in a narrow cell a bar goes under its label, a row's detail under its
+  title and a donut over its parts. The stylesheet heeds `prefers-reduced-motion`, `forced-colors` and print.
 - **Added:** the formats `'compact'`, `'duration'`, `'percent'`, `'share'` and `{ unit, digits }`.
 
 ## 0.6.0
