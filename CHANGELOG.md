@@ -3,6 +3,12 @@
 What changed in each version that was published. The versions follow [semantic versioning](https://semver.org);
 until 1.0.0 a minor version may change what a config is written like, and says so here.
 
+## 0.7.1
+
+- **Fixed:** a production build with webpack (`next build`, as on Payload 3) failed with "'DefaultTemplate' is not
+  exported from '@payloadcms/ui/rsc'": the inspector looked for Payload 4's template by name. It now looks among
+  what the module has, so the build goes through on either version.
+
 ## 0.7.0
 
 Less to write for a widget, more for whoever looks at the dashboard: a period for the whole of it, tables,

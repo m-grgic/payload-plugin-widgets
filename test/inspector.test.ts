@@ -135,3 +135,11 @@ test('the inspector tells the names of what the plugin made of the config, and n
   assert.equal(written(told.widgets[0].shows.find(([key]) => key === 'where')?.[1]), '{ … }')
   assert.ok(!JSON.stringify(told).includes('42'))
 })
+
+test('the built inspector names no export @payloadcms/ui/rsc may lack, which webpack fails a production build on', async () => {
+  const { readFileSync } = await import('node:fs')
+  const code = readFileSync(new URL('../src/components/Inspector.tsx', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')
+  // `rsc.DefaultTemplate`, or `(rsc as …).DefaultTemplate`: a name read off the namespace is checked by webpack
+  assert.doesNotMatch(code, /\brsc\b[^\n;]*?\)?\.DefaultTemplate\b/)
+  assert.doesNotMatch(code, /import\s*\{[^}]*DefaultTemplate[^}]*\}\s*from\s*'@payloadcms\/ui\/rsc'/)
+})

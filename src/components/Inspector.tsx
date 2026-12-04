@@ -13,7 +13,9 @@ import '../widgets.css'
  * @payloadcms/next, which 4 no longer has it in: the view alone where neither has it.
  */
 const templateOf = async (): Promise<React.ComponentType<Record<string, unknown> & { children?: React.ReactNode }>> => {
-  const here = (rsc as { DefaultTemplate?: unknown }).DefaultTemplate
+  // looked for among what there is, not read by name: webpack fails a production build on
+  // `rsc.DefaultTemplate` where @payloadcms/ui/rsc has no such export, as in Payload 3
+  const here = Object.entries(rsc).find(([name]) => name === 'DefaultTemplate')?.[1]
   if (here) return here as never
   try {
     // @ts-ignore: not there in Payload 4, which has the one above
